@@ -60,7 +60,7 @@ const { open } = require('./harness.js');
       // (the cards open: the three ways come out of the middle and settle before one is tapped)
       // (플레이's menu: the card row on a wide screen - the card brought into view first; the desk's boards when upright)
       if (await page.evaluate(() => document.getElementById('desk').classList.contains('menu'))) {
-        await page.evaluate(() => { const c = document.querySelector('.mn-card[data-k="friend"]'); c.closest('.mn-row').scrollLeft = c.offsetLeft - 200; }); await page.waitForTimeout(300);
+        await page.evaluate(() => { const c = document.querySelector('.mn-card[data-k="friend"]'); const r = c.closest('.mn-row'); r.scrollLeft = c.offsetLeft - (r.clientWidth - c.offsetWidth) / 2; }); await page.waitForTimeout(300);
         await tap(page.locator('.mn-card[data-k="friend"]'));
       } else await tap(page.locator('[data-b="friend"]'));
       await page.waitForTimeout(1300);

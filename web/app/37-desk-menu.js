@@ -8,10 +8,13 @@
    The cards are MENU_CARDS (one entry each - add one there, its sign in MENU_ICO under the same id). Sizes are in u, set by
    menuFit from the cloth's height and the screen's width; the row itself lies in a layer of its own over the desk (see
    menuFit). The screens each card opens are the desk's (33-desk-play.js, 34-desk-train.js) until they are made anew.
-   디버그 · 메인 메뉴 예전: the desk's boards as they were (33-desk-play.js boards), with the 훈련 tab. A screen held upright
-   keeps the boards for now (its own layout to come). */
-// (the card menu, unless the debug setting asks for the old boards, or the screen is held upright)
-function menuOn() { return !(app.clientHeight > app.clientWidth); }   // (the old menu to compare in debug mode: gone, owner 11-21)
+   Upright (owner 11-29, '세로 v7'): the same row, one card at a time - the card in the middle full size, its neighbours
+   turned away and dimmed on either side (menuFlow), the row snapping card by card, and under it a row of the cards'
+   signs (#mnDock: the one in the middle lit; a tap brings that card to the middle). The cards open what they open lying
+   down (랭킹전's four games, 친구와 플레이's three ways) - nothing else to learn when the phone is turned. The 훈련 tab is
+   gone upright too (its four parts are cards), and the tabs sit along the foot (90-portrait.css). */
+// (the card menu: lying down and, since 11-29, upright too)
+function menuOn() { return true; }   // (the old menu to compare in debug mode: gone, owner 11-21)
 // is the card menu what the home screen shows now? and is it showing?
 function menuNow() { return st.screen === 'home' && deskTab === 'play' && playStep === 'boards' && menuOn(); }
 function menuShown() { return $('#desk').classList.contains('menu'); }
@@ -24,6 +27,7 @@ const MENU_ICO = {
   arcade: '<rect x="3.5" y="5" width="10" height="14" rx="1.6" transform="rotate(-10 8.5 12)"/><rect x="10.5" y="4.5" width="10" height="14" rx="1.6" transform="rotate(8 15.5 11.5)"/>',
   cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/>',
   free: '<circle cx="15.5" cy="15.5" r="4.5"/><path d="M3 3l9 9"/>' };   // (each sign under its card's id)
+const MENU_ME_ICO = '<circle cx="12" cy="8.5" r="4"/><path d="M4 21c1-4.2 4.4-6.2 8-6.2s7 2 8 6.2"/>';   // (the 선수증's sign, under the row upright)
 let menuIO = null;                                                     // (the cards in sight: menuPaint)
 const menuLine = (s, k) => { s.classList.remove('pic'); s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${icoLift(MENU_ICO[k], 2.5)}</svg>`; };   // (heavier since 11-20: the cards to assert themselves)   // (its shadow drawn in: 10-ui.js icoLift)
 /* 디버그 · 메인 카드 그림 (owner 11-20: the menu reads as a fine app, 8 Ball Pool's as a game): '3d' the card's sign as a
@@ -88,16 +92,58 @@ function menuFit() {
      show whole across the screen (the screen's width W shows W / k of the plane at a height h up it, k = P / (P + h sin t);
      taken low on the cards, where they show widest), and then the cloth comes in to the cards rather than leaving them
      small on it (owner 11-15: on a full screen only four showed) */
-  const W = app.clientWidth, h = ph - (fy + fh * 0.8), k = P / (P + h * Math.sin(t)), seen = W / k;
+  const W = app.clientWidth, up = app.classList.contains('portrait');
+  const h = ph - (fy + fh * 0.8), k = up ? 1 : P / (P + h * Math.sin(t)), seen = W / k;   // (upright the row lies flat: 84-menu.css)
   const need = MENU_W.pad + MENU_W.pc + MENU_W.hero + 3 * MENU_W.card + 4 * MENU_W.gap + 24;
-  const u = Math.max(0.3, Math.min(fh * 0.88 / 560, seen / need));
-  const clothH = Math.min(fh, 560 * u / 0.86);
+  // (upright: one card at a time - the 랭킹전 card at most 66% of the width, and room under the row for the signs)
+  const u = up ? Math.max(0.3, Math.min((fh - MENU_DOCK) * 0.92 / 560, W * 0.66 / MENU_W.hero)) : Math.max(0.3, Math.min(fh * 0.88 / 560, seen / need));
+  const clothH = up ? fh : Math.min(fh, 560 * u / 0.86);
   felt.style.setProperty('--fi', ((fh - clothH) / 2).toFixed(1) + 'px');
   // the row over the cloth, in the same coordinates (the layer is the plane's box, untransformed)
   Object.assign(row.style, { top: fy + 'px', height: fh + 'px' });
   row.style.setProperty('--u', u.toFixed(4)); app.style.setProperty('--mu', u.toFixed(4));   // (--mu: the screens after the menu size their cards by it)
   row.style.setProperty('--edge', Math.max(0, (pw - seen) / 2).toFixed(1) + 'px');   // (the plane's part off the screen's left edge, there)
   menuBalls.fit(u, fh, (fh - clothH) / 2, Math.max(0, (pw - seen) / 2));   // (the balls on the cloth: 38-menu-balls.js)
+  // upright: the row's ends padded so the first and last cards can come to the middle; the signs under it
+  row.style.setProperty('--cpad', up ? Math.max(0, (pw - seen) / 2 + (W - MENU_W.hero * u) / 2).toFixed(1) + 'px' : '0px');
+  const dock = $('#mnDock'); if (dock) { dock.hidden = !up; dock.style.top = Math.min(fy + fh - MENU_DOCK + 8, fy + (fh - MENU_DOCK) / 2 + 280 * u + 22) + 'px'; }   // (just under the card in the middle)
+  menuFlow();
+}
+/* Upright, card by card (menuFit): the card nearest the middle is the one in hand (menuFocus, kept while the desk is away
+   and across a turn of the phone); the others turn away from it and dim with their distance. Lying down nothing turns. */
+const MENU_DOCK = 64;                                                 // (the room under the row for the signs, px)
+let menuFocus = 'rank';
+const menuKids = () => { const row = $('#dkCards .mn-row'); return row ? [...row.firstChild.children] : []; };
+const menuId = c => c.dataset.k || 'me';
+function menuFlow(moved) {   // (moved: the row was scrolled - only then is the card in the middle a new choice)
+  const row = $('#dkCards .mn-row'); if (!row) return;
+  const up = app.classList.contains('portrait'), kids = menuKids();
+  if (!up) { for (const c of kids) { c.style.removeProperty('--ry'); c.style.removeProperty('--sc'); c.classList.remove('far'); } return; }
+  const r = row.getBoundingClientRect(), mid = r.left + r.width / 2; let best = null, bd = 1e9;
+  for (const c of kids) {
+    const w = c.offsetWidth || 1, cx = c.offsetLeft - row.scrollLeft + w / 2 + r.left, d = (cx - mid) / w, a = Math.max(-1, Math.min(1, d));
+    c.style.setProperty('--ry', (-a * 24).toFixed(1) + 'deg'); c.style.setProperty('--sc', (1 - Math.abs(a) * 0.12).toFixed(3));
+    c.classList.toggle('far', Math.abs(d) > 0.45);
+    if (Math.abs(d) < bd) { bd = Math.abs(d); best = c; }
+  }
+  if (best && moved) menuFocus = menuId(best);
+  if (best) { for (const b of document.querySelectorAll('#mnDock button')) b.classList.toggle('on', b.dataset.k === menuFocus); }
+}
+// the row back where it was: upright the card in the middle; lying down the row's scroll - but the card last in the middle
+// upright kept in sight (a phone turned over lands on the same card)
+function menuBack(row) {
+  if (app.classList.contains('portrait')) menuTo(menuFocus, false);
+  else {
+    row.scrollLeft = menuScroll;
+    const c = menuKids().find(k => menuId(k) === menuFocus);
+    if (c && (c.offsetLeft < row.scrollLeft || c.offsetLeft + c.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollLeft = menuScroll = Math.max(0, c.offsetLeft - 40);
+  }
+  menuFlow();
+}
+// bring a card to the middle (upright): by its id ('me' the 선수증)
+function menuTo(id, smooth) {
+  const row = $('#dkCards .mn-row'), c = menuKids().find(k => menuId(k) === id); if (!row || !c) return;
+  row.scrollTo({ left: c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
 }
 /* A player card (선수증): mine at the head of the menu, and both players' on a ranked match's opening (56-league.js).
    The tier's look - its paper, its header, its rim and the ring's tint, how much it shines, its ball (84-menu.css
@@ -186,7 +232,7 @@ function menuPaint() {
   const soonOf = c => typeof c.soon === 'function' ? c.soon() : !!c.soon;
   const key = JSON.stringify([pcO, MENU_CARDS.map(c => [soonOf(c), c.strip()])]);
   const old = layer.firstChild; if (old) menuScroll = old.scrollLeft;
-  if (old && old._key === key) { streakPaint(); menuFit(); old.scrollLeft = menuScroll; requestAnimationFrame(() => { menuFit(); old.scrollLeft = menuScroll; menuFx.run(); }); return; }
+  if (old && old._key === key) { streakPaint(); menuFit(); menuBack(old); requestAnimationFrame(() => { menuFit(); menuBack(old); menuFx.run(); }); return; }
   // my 선수증 (tapped: 선수증 꾸미기 - its face and title, sheetCard)
   const pc = playerCard(Object.assign({ tap: go(sheetCard) }, pcO)); pc.classList.add('me');   // (its badge burns while the days run on: 58-streak.js)
   // (each card alive, calmly - owner 11-16: the light crossing it now and then, each on its own beat (--i), (the icon
@@ -204,7 +250,16 @@ function menuPaint() {
   // (디버그 모드: the 선수증 in its glass case, seen from the front - glassCase)
   const row = el('div', { class: 'mn-row' }, el('div', { class: 'mn-track' }, [glassCase(pc), ...cards])); row._key = key;
   layer.textContent = ''; layer.appendChild(row); streakPaint();
-  row.addEventListener('scroll', () => { menuScroll = row.scrollLeft; }, { passive: true });
+  let flowing = 0;
+  row.addEventListener('scroll', () => { if (!app.classList.contains('portrait')) menuScroll = row.scrollLeft; if (!flowing) flowing = requestAnimationFrame(() => { flowing = 0; menuFlow(true); }); }, { passive: true });
+  // (upright: a card to one side comes to the middle when tapped, rather than opening - the one in the middle opens)
+  row.addEventListener('click', e => { const c = e.target.closest('.mn-track>*'); if (!c || !app.classList.contains('portrait') || !c.classList.contains('far')) return;
+    e.stopPropagation(); e.preventDefault(); SND.tap(); menuTo(menuId(c), true); }, true);
+  // the signs under the row (upright only - menuFit shows it): one for each card, the 선수증 first
+  const dock = el('div', { id: 'mnDock', hidden: '' }, [['me', '선수증'], ...MENU_CARDS.map(c => [c.id, c.title])].map(([k, t]) =>
+    Object.assign(el('button', { class: 'k-' + k + (soonOf(MENU_CARDS.find(c => c.id === k) || {}) ? ' soon' : ''), 'data-k': k, 'aria-label': t, onclick: () => { SND.tap(); menuTo(k, true); } }),
+      { innerHTML: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${k === 'me' ? MENU_ME_ICO : MENU_ICO[k]}</svg>` })));
+  layer.appendChild(dock);
   // (a card moves only while it is in sight, or nearly: the rest wait without their moving layers - 84-menu.css gives
   // those only to .mn-live, so the cards out of sight hold no memory on the graphics chip; owner 11-19, parts of the screen
   // and some icons went missing on the tablet as the menu scrolled or the screen changed size. The margin: a card coming in
@@ -212,6 +267,8 @@ function menuPaint() {
   if (menuIO) menuIO.disconnect();
   if (typeof IntersectionObserver === 'function') { menuIO = new IntersectionObserver(es => { for (const e of es) e.target.classList.toggle('mn-live', e.isIntersecting); menuFx.run(); }, { root: row, rootMargin: '0px 25%', threshold: 0 }); for (const c of [pc, ...cards]) menuIO.observe(c); }
   else for (const c of [pc, ...cards]) c.classList.add('mn-live');
-  menuFit(); row.scrollLeft = menuScroll;
-  requestAnimationFrame(() => { menuFit(); row.scrollLeft = menuScroll; menuFx.run(); });
+  // (where it was: lying down the row's scroll, upright the card in the middle - a turn of the phone keeps the card)
+  const back = () => menuBack(row);
+  menuFit(); back();
+  requestAnimationFrame(() => { menuFit(); back(); menuFx.run(); });
 }

@@ -81,3 +81,34 @@
 #app.desk.compact.portrait .dk-card .nm{white-space:normal;word-break:keep-all;text-align:center;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
 #app.desk .dk-card .price{white-space:nowrap}
 #app.desk.compact.portrait .dk-slate{max-height:39vh}
+
+/* ---------- 2026-11-29: upright, the menu card by card and the tabs at the foot (owner 11-29, 세로 v7) ----------
+   The tabs along the foot, under the thumb (the bar along the top keeps the player, the wallet and the keys, one row);
+   the desk ends above them. The menu's row lies flat upright (no lean), card by card: 37-desk-menu.js menuFlow turns the
+   neighbours away (--ry, --sc) and dims them (.far); the signs under it (#mnDock). No props upright (the towel, the plant,
+   the balls on the cloth): the cards are the whole of it. */
+#app.desk.portrait{--tabbar:calc(64px + env(safe-area-inset-bottom,0px))}
+#app.desk.compact.portrait{--bar:54px}
+#app.desk.compact.portrait #deskBar{flex-wrap:nowrap;row-gap:0}
+#app.desk.portrait #dkTabs{position:fixed;left:0;right:0;bottom:0;height:var(--tabbar);z-index:40;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));box-sizing:border-box;
+  background:linear-gradient(#1f1f22,#141416);box-shadow:0 -2px 0 #0a0a0b,0 -8px 16px rgba(0,0,0,.45)}
+#app.desk.portrait #dkTabs .dk-tab{flex:1 1 0;min-width:0;height:auto;flex-direction:column;gap:2px;padding:0 4px var(--lip);font-size:12.5px}
+#app.desk.portrait #dkTabs .dk-tab .ti{width:20px;height:20px}
+#app.desk.portrait #deskPlane,#app.desk.portrait #dkCards,#app.desk.portrait #dkBalls,#app.desk.portrait #dkBeams{bottom:var(--tabbar)}
+#app.desk.portrait #dkBalls,#app.desk.mnon.portrait #deskPlane~#dkProps{display:none}
+/* the cloth upright: nearly the whole desk */
+#app.desk.portrait #desk>.dk-felt{top:10px;bottom:10px}
+#app.portrait #dkCards{transform:none}
+#app.portrait .mn-row{scroll-snap-type:x mandatory}
+#app.portrait .mn-track{perspective:calc(1400px*var(--u));padding:0 var(--cpad) calc(var(--mdock,64px)) var(--cpad)}
+#app.portrait .mn-track>*{scroll-snap-align:center;scroll-snap-stop:always;rotate:y var(--ry,0deg);scale:var(--sc,1);transition:filter .25s}
+#app.portrait .mn-track>.far{filter:brightness(.58) saturate(.8)}
+#mnDock{position:absolute;left:0;right:0;z-index:6;display:flex;justify-content:center;gap:6px;pointer-events:auto}
+#mnDock[hidden]{display:none}
+#mnDock button{width:38px;height:38px;padding:0;border:0;border-radius:11px;display:grid;place-items:center;background:rgba(0,0,0,.38);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.1);color:var(--c1);transition:width .2s,background .2s;cursor:pointer}
+#mnDock button svg{width:20px;height:20px}
+#mnDock button.on{width:54px;background:var(--c1);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 0 0 2px #fff}
+#mnDock button.soon{opacity:.55}
+#mnDock .k-me{--c1:#c8935a}#mnDock .k-rank{--c1:#2f7cf2}#mnDock .k-friend{--c1:#2db866}#mnDock .k-lesson{--c1:#ea544a}
+#mnDock .k-puzzle{--c1:#f2a433}#mnDock .k-arcade{--c1:#9b62ea}#mnDock .k-cpu{--c1:#33a9c4}#mnDock .k-free{--c1:#93b83b}
+#app.desk.portrait #desk>.dk-prop{display:none}
