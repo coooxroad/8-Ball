@@ -54,7 +54,7 @@ hand its own images to WebGL. Each replaces a drawn stand-in in scene.js once lo
 | wood-mahogany, wood-walnut | W1, W2 1024×512 | rails and apron, chosen by the cloth (look.js `grain`) |
 | wood-end | W3 512 | a carom table's pedestals (grain up and down) |
 | sight | T3 128 | the mother-of-pearl sights |
-| carpet-calm | F4 (768) | the floor under every table (2 m a repeat). 방 참가's floor is ui/carpet-hall.webp (F3, 512, shown 256 px) |
+| carpet-grey | F5 (768) | the floor under every table (2 m a repeat); the same picture at 512 is ui/carpet-grey.webp, 방 참가's floor (shown 256 px) — tasks/CUE-prompts-quest-carpet.md |
 | diffuser | L1 512×256 | the underside of the hall's light box |
 | badge | B1 256×128 | the maker's plate on the apron |
 
@@ -71,3 +71,4 @@ T2 (cloth detail) is not used: at table scale it only showed as blocks; the draw
 
 `web/tex/ball-marble` (512×256 grey) is a ball set's surface (the bowling ball), worked over the painted colours
 in scene.js; build.sh also copies them to the app's `tex/` for the shelf cards.
+| quest-board · quest-clip · quest-paper | Q1–Q3 (11-29) | 퀘스트 시트의 클립보드: 판(9-slice, 모서리 52 px), 집게(판 위에 얹음, 아래 판 끝이 판 윗변), 종이(512 타일, 줄은 CSS) — tasks/CUE-prompts-quest-carpet.md. 아직 안 씀(퀘스트 구현 때) |

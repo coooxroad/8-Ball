@@ -185,8 +185,8 @@
   })();
   const floorMat = new THREE.MeshLambertMaterial({ map: carpet });
   // the made carpet under every table (a 2m square of it): one quiet dark pile that never takes the eye from the table
-  // (owner 11-19: the grey checks and the big triangles are gone; the hall's checks are on 방 참가's floor only - 76-play-unfold.css)
-  const floorOf = () => made['carpet-calm'] || carpet;
+  // (owner 11-29: a real mid grey - the dark navy one read as plain black; 방 참가's floor is the same carpet - 76-play-unfold.css)
+  const floorOf = () => made['carpet-grey'] || carpet;
   /* (owner 11-21: round the 4구 table - the 중대 - the floor read as flat black. The lamps hang right over the table, so
      the table's own shadow covers the floor round it and only the dim fill reaches it; turning the carpet's colour up did
      nothing. So round 4구 the carpet glows a little of its own (its picture as its glow), and the room's dark begins
@@ -201,7 +201,7 @@
     }
     if (darkFloor) darkFloor.scale.setScalar(four ? FLOOR_4.reach : 1);
   };
-  loadTex('carpet-calm', 9, putFloor);
+  loadTex('carpet-grey', 9, putFloor);
   let tableShadow = null;
   (function backdrop() {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), floorMat); m.position.z = -0.8; m.receiveShadow = true; m.layers.set(1); sScene.add(m);

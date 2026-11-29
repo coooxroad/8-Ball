@@ -80,7 +80,7 @@ rm -rf "$A/ui"; mkdir -p "$A/ui"; cp ui/*.webp "$A/ui/"
 # (the emoji of the quick emotes: Microsoft Fluent Emoji, MIT - its license goes with them)
 mkdir -p "$A/ui/balls"; cp ui/balls/*.webp "$A/ui/balls/"
 mkdir -p "$A/ui/emoji"; cp ui/emoji/*.webp ui/emoji/LICENSE-fluentui-emoji.txt "$A/ui/emoji/"
-# (the textures live only inside the page as TEXTURES; 방 참가's carpet, the one the CSS used, is ui/carpet-hall.webp now)
+# (the textures live only inside the page as TEXTURES; 방 참가's carpet, the one the CSS uses, is ui/carpet-grey.webp)
 rm -rf "$A/tex"
 # the music (lobby, win, lose; see music/README.md)
 rm -rf "$A/music"; mkdir -p "$A/music"; cp music/*.mp3 "$A/music/"
