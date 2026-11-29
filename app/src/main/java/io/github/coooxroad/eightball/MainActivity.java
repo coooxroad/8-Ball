@@ -212,6 +212,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        // silence the game's sound now (web/app/05-music.js cueSleep): a WebView left in the background keeps playing it
+        web.evaluateJavascript("window.cueSleep && cueSleep()", null);
         web.onPause();
         super.onPause();
     }
@@ -220,6 +222,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        web.evaluateJavascript("window.cueWake && cueWake()", null);
     }
 
     @Override

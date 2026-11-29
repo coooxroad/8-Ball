@@ -348,6 +348,10 @@ AGENTS.md는 "코드를 어떻게 고치나"를, 이 파일은 "이 소유자와
 - 스타일 파일 사이의 순서도 결과에 영향을 준다(같은 세기의 선택자). 옮길 때는 `web/tools/compare/styles.js`로 전후를 비교한다.
 - 다른 세션(소유자가 여러 채팅을 쓴다)이 그사이 `main`에 올렸을 수 있다. 11-15에 낡은 복사본에서 작업할 뻔했다 → 시작할 때 늘 최신을 받는다(2절 0번).
 
+- 소리(11-29): 폰 브라우저는 `<audio>`(5초 넘는 것)에 폰 소리를 통째로 넘겨 Spotify가 멈춘다. 음악은 `SND.music`(Web Audio, 24 kHz로 풀어
+  지금 트랙만 메모리에)으로 튼다 — APK(file://)는 fetch가 안 돼 `<audio>`로 물러난다. AudioContext는 페이지가 숨으면 저절로 멈추지 않는다
+  (굴러가는 소리가 프레임이 멈춘 그 크기로 계속 났다): `audio.js`가 hidden·pagehide·freeze에 `suspend()`, APK는 `onPause`에서 `cueSleep()`.
+
 ## 9. 더 찾아볼 곳
 
 - `git log`: 커밋 메시지에 무엇을 왜 바꿨는지 적어 두었다.

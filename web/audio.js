@@ -3,7 +3,7 @@
    The game only reports what happened, how hard, and where on the table (pan, -1 left .. 1 right):
    nothing here runs on a timer, so what is heard is what is seen. */
 function createAudio(isOn) {
-  let ac = null, out = null, ui = null, buf = null, roll = null, sink = null, white = null;
+  let ac = null, out = null, ui = null, buf = null, roll = null, sink = null, white = null, mus = null;
   const voices = new Set(), previous = {};
   const bursts = { ball: { time: -1, count: 0 }, rail: { time: -1, count: 0 } };
   // how the equipped balls and cue sound (content/: an item's `sound`): pitch, brightness, loudness, or a recording of its own
@@ -49,11 +49,29 @@ function createAudio(isOn) {
     return { input: send, output: wet };
   }
 
-  function resume() { if (ac && ac.state === 'suspended') ac.resume().catch(() => {}); }
+  // Out of sight is out of hearing. A context left running keeps playing after the page is left (the rolling murmur
+  // stays at the level it had when the frames stopped, a song carries on), so it is put to sleep as soon as the page is
+  // hidden or left and woken when it is seen again. A sleeping context holds nothing in the phone's sound output.
+  const hidden = () => typeof document !== 'undefined' && document.hidden;
+  function resume() { if (ac && ac.state === 'suspended' && !hidden()) ac.resume().catch(() => {}); }
+  function sleep() {
+    if (!ac) return;
+    if (roll) { try { roll.g.gain.cancelScheduledValues(0); roll.g.gain.value = 0; } catch (e) {} roll.k = 0; }
+    if (ac.state === 'running') ac.suspend().catch(() => {});
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => { if (document.hidden) sleep(); else resume(); });
+    document.addEventListener('freeze', sleep);
+    window.addEventListener('pagehide', sleep);
+    window.addEventListener('pageshow', resume);
+    // mixed with what else is playing (a music app keeps playing; Safari's own rule, others ignore it)
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
+  }
   function init() {
     if (ac) { resume(); return; }
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+      mus = ac.createGain(); mus.connect(ac.destination);                                  // the music's own way out (app/05-music.js), past the table's limiter
       const lim = ac.createDynamicsCompressor();
       lim.threshold.value = -6; lim.knee.value = 6; lim.ratio.value = 4; lim.attack.value = 0.003; lim.release.value = 0.16;
       const master = ac.createGain(); master.gain.value = 0.85;
@@ -84,7 +102,7 @@ function createAudio(isOn) {
       resume();
     } catch (e) {
       if (ac) ac.close().catch(() => {});
-      ac = null; out = null; ui = null; buf = null; roll = null; sink = null; white = null;
+      ac = null; out = null; ui = null; buf = null; roll = null; sink = null; white = null; mus = null;
     }
   }
   const ready = () => ac && buf && isOn();
@@ -233,6 +251,10 @@ function createAudio(isOn) {
   }
   return {
     init() { init(); loadOwn(voice.ball.file); loadOwn(voice.cue.file); },
+    // silence everything now (the Android app's onPause calls this too: MainActivity)
+    sleep,
+    // the shared context and the music's output, once a tap has made them (null before)
+    get music() { return ac && mus ? { ac, out: mus } : null; },
     // the equipped balls' or cue's sound: kind 'ball' | 'cue', v = the item's `sound` (or nothing for the usual)
     voice(kind, v) { voice[kind] = v || {}; loadOwn(voice[kind].file); },
     // a recording of the trail's (web/sound/<file>): fetched the first time it is asked for, played once it is there
