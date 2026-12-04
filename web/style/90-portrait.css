@@ -106,10 +106,10 @@
 #mnDock{position:absolute;left:0;right:0;z-index:6;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
 #mnDock>*{pointer-events:auto}
 #mnDock[hidden]{display:none}
-.mn-signs{display:flex;justify-content:center;gap:6px;--sw:min(38px,calc((100vw - 74px)/8))}   /* (eight and the lit one wider: on a 360px phone they ran off the edges) */
-.mn-signs button{width:var(--sw);height:38px;padding:0;border:0;border-radius:11px;display:grid;place-items:center;background:rgba(0,0,0,.38);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.1);color:var(--c1);transition:width .2s,background .2s;cursor:pointer}
+.mn-signs{display:flex;justify-content:center;gap:6px;--sgw:min(38px,calc((100vw - 74px)/8))}   /* (eight and the lit one wider: on a 360px phone they ran off the edges) */
+.mn-signs button{width:var(--sgw);height:38px;padding:0;border:0;border-radius:11px;display:grid;place-items:center;background:rgba(0,0,0,.38);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.1);color:var(--c1);transition:width .2s,background .2s;cursor:pointer}
 .mn-signs button svg{width:20px;height:20px}
-.mn-signs button.on{width:calc(var(--sw) + 16px);background:var(--c1);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 0 0 2px #fff}
+.mn-signs button.on{width:calc(var(--sgw) + 16px);background:var(--c1);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 0 0 2px #fff}
 .mn-signs button.soon{opacity:.55}
 #mnDock .k-me{--c1:#c8935a;--c2:#8a5a2c}#mnDock .k-rank{--c1:#2f7cf2;--c2:#1443a6}#mnDock .k-friend{--c1:#2db866;--c2:#11713a}#mnDock .k-lesson{--c1:#ea544a;--c2:#a0231d}
 #mnDock .k-puzzle{--c1:#f2a433;--c2:#b45d0c}#mnDock .k-arcade{--c1:#9b62ea;--c2:#5a2aa9}#mnDock .k-cpu{--c1:#33a9c4;--c2:#165a74}#mnDock .k-free{--c1:#93b83b;--c2:#4c6c10}
