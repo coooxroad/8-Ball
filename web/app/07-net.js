@@ -235,6 +235,24 @@ const net = (() => {
       if (r.me) setMe(r.me);
       return r.ok ? { ok: true } : { ok: false, why: r.why === 'not enough' ? '코인 부족' : r.why === 'already owned' ? '이미 보유' : '살 수 없습니다' };
     },
+    /* ---- 경제 v5 (owner 12-04): each needs the server there and then - its answer (with the account as it is now) or
+       { ok: false, why } in words. upgrade: 큐 강화 one step in stat k (0 power, 1 spin, 2 guide); regroup: its points put
+       elsewhere; show: the family the card shows; legacy: a title worn before 12-04 kept; claim / swap: a quest's reward,
+       one of today's swapped (server/src/core.js) */
+    async act(path, body) {
+      if (!(await ensure())) return { ok: false, why: '서버에 연결할 수 없습니다.' };
+      const r = await call(path, Object.assign({ req: hex(12) }, body || {}));
+      if (!r) return { ok: false, why: '서버에 연결할 수 없습니다.' };
+      if (r.me) setMe(r.me);
+      const WHY = { 'not enough': '코인 부족', 'that stat is full': '그 칸은 이미 가득 찼어요', 'at its top': '이미 +5예요', 'not done yet': '아직 다 못 했어요', 'cannot swap': '바꿀 수 없어요' };
+      return r.ok ? r : Object.assign({}, r, { why: WHY[r.why] || '할 수 없습니다' });
+    },
+    upgrade: (id, k) => net.act('/v1/upgrade', { id, k }),
+    regroup: (id, up) => net.act('/v1/regroup', { id, up }),
+    show: fam => net.act('/v1/show', { fam }),
+    legacy: id => net.act('/v1/legacy', { id }),
+    claim: (per, id) => net.act('/v1/quest/claim', { per, id }),
+    swap: id => net.act('/v1/quest/swap', { id }),
   };
 })();
 // each kind of thing that can be owned: its list, and the first of it owned (for putting back what is no longer owned)

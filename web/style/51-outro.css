@@ -60,7 +60,9 @@
 #rise .rs-ring{display:block;filter:drop-shadow(0 calc(10px*var(--u)) calc(16px*var(--u)) rgba(0,0,0,.55))}
 #rise .rs-val{display:flex;align-items:baseline;gap:calc(12px*var(--u))}
 #rise .rs-num{font:800 calc(58px*var(--u))/1 'Outfit',var(--ui-font);font-variant-numeric:tabular-nums;text-shadow:0 3px 8px rgba(0,0,0,.5)}
-#rise .rs-dv{font:800 calc(26px*var(--u))/1 'Outfit',var(--ui-font)}
+#rise .rs-dv{position:absolute;right:calc(-58px*var(--u));top:calc(150px*var(--u));font:800 calc(52px*var(--u))/1 'Outfit',var(--ui-font);transform:rotate(-6deg);animation:rsDv .5s .3s cubic-bezier(.2,1.6,.4,1) both}
+#rise .rs-dv.up{text-shadow:0 0 calc(18px*var(--u)) rgba(95,224,138,.7),0 3px 0 rgba(0,0,0,.5)}#rise .rs-dv.down{text-shadow:0 3px 0 rgba(0,0,0,.5)}
+@keyframes rsDv{from{opacity:0;transform:scale(2.2) rotate(-12deg)}}
 #rise .rs-dv.up{color:#5fd98a}#rise .rs-dv.down{color:#ff6b5e}
 #rise .rs-next{font:600 calc(15px*var(--u)) var(--ui-font);color:rgba(255,255,255,.72)}
 #rise .rs-tap{position:absolute;left:50%;bottom:calc(24px*var(--u));transform:translateX(-50%);font:600 calc(13px*var(--u)) var(--ui-font);color:rgba(255,255,255,.5)}
@@ -72,3 +74,39 @@
 #rise .rs-coin{position:fixed;left:0;top:0;margin:calc(-13px*var(--u)) 0 0 calc(-13px*var(--u));pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 @keyframes rsIn{from{opacity:0}to{opacity:1}}
 @keyframes rsOut{to{opacity:0}}
+/* 12-04 (시안 A: the ring a division): the change big beside it, the pips III · II · I, the burst of a division reached,
+   the coins' lines (경제 v5) - 50-rise.js */
+#rise .rs-ringbox{position:relative}
+#rise .rs-tier{letter-spacing:.06em;margin-right:0;font-size:calc(30px*var(--u));white-space:nowrap}
+#rise .rs-tier s{font-size:.6em;color:rgba(255,255,255,.55);text-decoration-thickness:.08em}
+#rise .rs-pips{display:flex;gap:calc(10px*var(--u))}
+#rise .rs-pips i{min-width:calc(46px*var(--u));padding:calc(4px*var(--u)) 0;border-radius:calc(8px*var(--u));text-align:center;font:800 calc(14px*var(--u)) var(--ui-font);font-style:normal;background:rgba(255,255,255,.08);color:rgba(255,255,255,.45);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.12)}
+#rise .rs-pips i.f{background:linear-gradient(#f6d27a,#c8922a);color:#3a2606;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+#rise .rs-pips i.on{background:rgba(242,193,78,.18);color:#f6d27a;box-shadow:inset 0 0 0 2px #f2c14e,0 0 calc(14px*var(--u)) rgba(242,193,78,.45)}
+#rise .rs-rays{position:absolute;left:50%;top:45%;width:180vmax;height:180vmax;translate:-50% -50%;opacity:0;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg,rgba(255,214,120,.16) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 4%,transparent 30%);mask:radial-gradient(circle,#000 4%,transparent 30%)}
+#rise.burst .rs-rays{animation:rsRays 2.4s ease-out both}
+@keyframes rsRays{0%{opacity:0;rotate:0deg}15%{opacity:1}100%{opacity:.35;rotate:25deg}}
+#rise .rs-bits{position:absolute;left:50%;top:42%;width:0;height:0;pointer-events:none}
+#rise .rs-bits i{position:absolute;width:calc(10px*var(--u));height:calc(16px*var(--u));border-radius:2px}
+#rise .rs-chunk{position:absolute;right:calc(50% + 160px*var(--u));top:calc(42% - 30px*var(--u));display:flex;align-items:center;gap:calc(10px*var(--u));padding:calc(10px*var(--u)) calc(18px*var(--u)) calc(10px*var(--u)) calc(12px*var(--u));border-radius:999px;
+  background:rgba(0,0,0,.55);box-shadow:inset 0 0 0 2px rgba(242,193,78,.6),0 0 24px rgba(242,193,78,.35);animation:rsChunk .6s .2s cubic-bezier(.2,1.5,.4,1) both}
+#rise .rs-chunk i{width:calc(32px*var(--u));height:calc(32px*var(--u));background:url(ui/coin.webp) center/contain no-repeat}
+#rise .rs-chunk b{font:800 calc(26px*var(--u)) 'Outfit',var(--ui-font);color:#ffe08a}#rise .rs-chunk small{font:700 calc(13px*var(--u)) var(--ui-font);color:rgba(255,255,255,.75)}
+@keyframes rsChunk{from{opacity:0;transform:scale(.4) translateY(30px)}}
+#rise .rs-pay{position:absolute;left:calc(50% + 200px*var(--u));top:50%;translate:0 -50%;width:calc(300px*var(--u));display:flex;flex-direction:column;gap:calc(8px*var(--u))}
+#rise .rs-line{display:flex;align-items:center;gap:calc(8px*var(--u));padding:calc(10px*var(--u)) calc(16px*var(--u));border-radius:calc(12px*var(--u));background:rgba(0,0,0,.42);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.08);
+  font:700 calc(17px*var(--u)) var(--ui-font);animation:rsLine .35s cubic-bezier(.2,1.4,.4,1) both}
+#rise .rs-line span{flex:1}#rise .rs-line b{font:700 calc(22px*var(--u)) 'Outfit',var(--ui-font);color:#f6d27a}
+#rise .rs-line .fire{font-size:calc(20px*var(--u));margin:0}
+#rise .rs-line.jack{background:linear-gradient(90deg,rgba(155,98,234,.6),rgba(242,164,51,.6));box-shadow:inset 0 0 0 2px #ffd25e,0 0 34px rgba(255,190,80,.55);font-size:calc(21px*var(--u))}
+#rise .rs-line.jack b{color:#fff;text-shadow:0 0 14px #ffcf55}
+#rise .rs-line.tot{justify-content:center;background:none;box-shadow:none;gap:calc(12px*var(--u))}
+#rise .rs-line.tot i{width:calc(44px*var(--u));height:calc(44px*var(--u));background:url(ui/coin.webp) center/contain no-repeat}
+#rise .rs-line.tot b{font-size:calc(48px*var(--u));color:#ffe08a;text-shadow:0 0 24px rgba(255,200,70,.6),0 3px 0 rgba(0,0,0,.5)}
+@keyframes rsLine{from{opacity:0;transform:translateY(16px) scale(.9)}}
+#rise .rs-coin.rain{position:fixed;top:0;margin:0;width:calc(34px*var(--u));height:calc(34px*var(--u))}
+#rise.jack>.shade{animation:rsJack 1.2s ease-out}
+@keyframes rsJack{30%{background:radial-gradient(ellipse 70% 70% at 50% 50%,rgba(80,50,10,.7),rgba(4,6,10,.92))}}
+/* upright: the coins' lines under the ring */
+@media (orientation:portrait){#rise .rs-pay{left:50%;top:auto;bottom:calc(56px*var(--u));translate:-50% 0;width:min(86vw,calc(320px*var(--u)))}#rise .rs-mid{translate:0 calc(-120px*var(--u))}#rise .rs-chunk{right:auto;left:50%;translate:-50% 0;top:calc(8% + 0px)}}

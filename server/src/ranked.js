@@ -577,7 +577,8 @@ export class RoomCore {
   log() {
     const r = this.get('room'), rules = r.rules || RANKED_RULES[r.mode];
     const cues = this.get('seats').map(q => (q.gear && typeof q.gear.cue === 'string' && q.gear.cue) || null);   // (check.js vMax)
-    return { v: 1, mode: r.mode, table: r.table || ROOM_TABLE, seed: r.seed, opts: Object.assign({ first: r.first, team: !!r.team }, rules), cues, shots: this.shots(), winner: 0, points: [0, 0] };
+    const ups = this.get('seats').map(q => (q.gear && Array.isArray(q.gear.up) && q.gear.up.length === 3 ? q.gear.up.map(x => Math.max(0, Math.min(E.ECONOMY.UP_MAX, x | 0))) : null));   // (its 큐 강화)
+    return { v: 1, mode: r.mode, table: r.table || ROOM_TABLE, seed: r.seed, opts: Object.assign({ first: r.first, team: !!r.team }, rules), cues, ups, shots: this.shots(), winner: 0, points: [0, 0] };
   }
   /* The replay kept up with the game while it is played (owner 11-22: the result - the rating, the coins - came many
      seconds after a game ended, the whole log played again only then, a slice an alarm). Each shot the room is sent is
@@ -659,6 +660,8 @@ export class RoomCore {
     // own play follows. A resignation sent for it otherwise came from the player it would let win: that player loses.
     if (winner == null && why !== 'draw' && end.standIn && !standInMayResign(g)) { winner = 1; why = 'a resign that does not fit'; }
     if (winner == null && why !== 'draw' && end.loser != null) winner = 1 - end.loser;
+    // (the shots' kinds and how far behind each side was, for 도전과제 and 퀘스트 - check.js shotKinds; the vault counts them)
+    if (out.ok) this.set('kb', { kinds: out.kinds || null, behind: out.behind || null });
     this.result(winner, points, why);
     return false;
   }
@@ -670,7 +673,15 @@ export class RoomCore {
     // (증강 당구 moves no rating, and pays nothing yet - economy.js matchCoins knows no 'arcade')
     if (winner != null || (inv && why === 'draw')) {
       if (rated) { const r = E.damaAfter(seats[0].dama, seats[1].dama, winner === 0, seats[0].rd, seats[1].rd); res.dama = [r[0], r[1]]; res.rd = [r[2], r[3]]; }
-      for (let s = 0; s < n; s++) res.coins[s] = seats[s].bot ? 0 : E.matchCoins(inv ? 'invite' : rated ? 'ranked' : r.kind, r.mode, sideOf(s) ? [points[1], points[0]] : points, winner === sideOf(s));
+      /* (경제 v5 - economy.js rankedCoins: a ranked game's pay in its steps, the streak the vault's (the seat's gear.fire,
+         from its ticket) and the jackpot rolled here; res.pay: each seat's steps, as the result counts them up) */
+      res.pay = seats.map(() => null);
+      for (let s = 0; s < n; s++) {
+        if (seats[s].bot) continue;
+        const mine = sideOf(s) ? [points[1], points[0]] : points, won = winner === sideOf(s), g = seats[s].gear || {};
+        if (rated) { const p = E.rankedCoins(mine, won, { dama: seats[s].dama, streak: g.fire | 0, jack: won ? E.jackpotOf(Math.random()) : 1 }); res.pay[s] = p; res.coins[s] = p.total; }
+        else res.coins[s] = E.matchCoins(inv ? 'invite' : r.kind, r.mode, mine, won, { dama: seats[s].dama });
+      }
     }
     this.set('result', res); this.set('status', 'done'); this.set('cp', null);
     // (the game for the shot dataset, before its shots go: the seats' ratings, a person or not - room.js passes it on)
@@ -694,6 +705,11 @@ export class RoomCore {
     if (!res) return [];
     return seats.map((q, s) => s).filter(s => seats[s].acct && !paid[s]).map(s => ({ seat: s, acct: seats[s].acct,
       body: { room: r.room, mode: r.mode, kind: r.kind || 'ranked', won: res.winner === sideOf(s), draw: res.winner == null, coins: res.coins[s], dama: res.dama[s] - seats[s].dama, rd: res.rd ? res.rd[s] : undefined,
+        // (for 도전과제 and 퀘스트: the score [mine, theirs], this side's kinds of shot, the most it was behind; the jackpot's
+        // multiplier - core.js bump)
+        points: Array.isArray(res.points) ? (sideOf(s) ? [res.points[1], res.points[0]] : res.points.slice(0, 2)) : undefined,
+        kinds: ((this.get('kb', null) || {}).kinds || [])[sideOf(s)] || undefined, behind: ((this.get('kb', null) || {}).behind || [])[sideOf(s)] || undefined,
+        jm: res.pay && res.pay[s] ? res.pay[s].jm : undefined,
         rec: (this.get('recs', null) || [])[s] || undefined,
         // (a game with a friend between two: the other one, for the two's record - friends-core.js record)
         opp: r.kind === 'invite' && seats.length === 2 && seats[1 - s].acct && !seats[1 - s].bot ? [seats[1 - s].acct] : undefined } }));

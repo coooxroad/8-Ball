@@ -42,7 +42,7 @@ export class VaultCore {
     this.sql.exec(`INSERT INTO ledger (at, what, coin, dia) VALUES (?, ?, ?, ?)`, Date.now(), what, coin || 0, dia || 0);
   }
 
-  init(secretHash) { if (this.get('secret')) return false; this.set('secret', secretHash); this.set('since', Date.now()); this.set('dama', E.ECONOMY.DAMA_START); this.set('rd', E.ECONOMY.RD_START); this.set('r5', 1); return true; }
+  init(secretHash) { if (this.get('secret')) return false; this.set('secret', secretHash); this.set('since', Date.now()); this.set('dama', E.ECONOMY.DAMA_START); this.set('rd', E.ECONOMY.RD_START); this.set('r5', 1); this.set('econ', E.ECONOMY.ECON_V); return true; }
   // (any of the account's keys opens it: the first device's, and each device linked since - link.js, devices)
   authed(secretHash) { const s = this.get('secret'); return !!s && (s === secretHash || this.get('devices', []).some(d => d.h === secretHash)); }
   // another device linked to this account: its key's hash (from the front door, never from a device). At most MAX_DEVICES
@@ -54,11 +54,15 @@ export class VaultCore {
     this.set('devices', d); return { ok: true, devices: 1 + d.length };
   }
   known(kind, id) { return (KINDS[kind] || []).some(q => q.id === id); }
-  owns(kind, id) { const it = (KINDS[kind] || []).find(q => q.id === id); return !!it && (!(it.rarity > 0) || this.sql.exec(`SELECT 1 FROM owned WHERE kind = ? AND id = ?`, kind, id).toArray().length > 0); }
+  // (everyone's: a 일반 thing - but not a title or a card face a 도전과제 opens: content/50-cards.js, 60-goals.js)
+  everyones(kind, it) { return !(it.rarity > 0) && !(kind === 'title' && it.id !== 'none') && !it.ach; }
+  owns(kind, id) { const it = (KINDS[kind] || []).find(q => q.id === id); return !!it && (this.everyones(kind, it) || this.sql.exec(`SELECT 1 FROM owned WHERE kind = ? AND id = ?`, kind, id).toArray().length > 0); }
+  give(kind, id) { if (!this.owns(kind, id)) this.sql.exec(`INSERT INTO owned (kind, id, at) VALUES (?, ?, ?)`, kind, id, Date.now()); }
   me() {
+    this.econ5();                                                       // (경제 v5's one change for an account from before)
     // (one read for everything owned; the 일반 things are everyone's)
     const bought = new Set(this.sql.exec(`SELECT kind, id FROM owned`).toArray().map(r => r.kind + ':' + r.id)), owned = {};
-    for (const k in KINDS) owned[k] = KINDS[k].filter(q => !(q.rarity > 0) || bought.has(k + ':' + q.id)).map(q => q.id);
+    for (const k in KINDS) owned[k] = KINDS[k].filter(q => this.everyones(k, q) || bought.has(k + ':' + q.id)).map(q => q.id);
     /* 5.0: the rating went from the old 다마's small scale (started at 30, an even game moving 3) to chess.com's (500, Glicko -
        economy.js); an account from before is moved over once, its distance from the start kept at four times the size,
        and a little surer than a new one (it has played). (An account from the very first days, at 1000, starts again.) */
@@ -77,6 +81,9 @@ export class VaultCore {
       // debug mode, turned on for this account in the admin console (adminGrant debug): the app's 디버그 settings
       debug: !!this.get('debug'),
       checking: this.sql.exec(`SELECT COUNT(*) AS c FROM matches WHERE status = 'checking'`).toArray()[0].c,
+      // (경제 v5: the ranked streak; 큐 강화 by cue; the family the card shows (null: the highest); the counters 도전과제 and
+      // 퀘스트 read, the quests now and the 도전과제 met lately - goals())
+      streak: this.get('streak', 0), ups: this.ups(), show: this.get('show', null), econ: this.get('econ', 0), ...this.goals(),
       solved: this.sql.exec(`SELECT id FROM solved`).toArray().map(r => r.id), pzr: this.pzr() };
   }
 
@@ -102,6 +109,7 @@ export class VaultCore {
       if (!it) return { ok: false, why: 'no such item' };
       if (it.reward) return { ok: false, why: 'a lesson reward, not for sale' };
       if (it.debug) return { ok: false, why: 'a debug item, not for sale' };
+      if (it.ach || (kind === 'title') || (kind === 'card' && !it.shop)) return { ok: false, why: 'opened by a 도전과제, not for sale' };
       if (this.owns(kind, id)) return { ok: false, why: 'already owned' };
       const price = E.priceOf(it);
       if (this.get('coin', 0) < (price.coin || 0) || this.get('dia', 0) < (price.dia || 0)) return { ok: false, why: 'not enough' };
@@ -120,8 +128,9 @@ export class VaultCore {
       // (a stage's 챌린지 - its tenth: puzzles.js challenge - pays diamonds as well)
       const Z = E.createPuzzles(), dia = Z.challenge(Z.byId(id)) ? E.ECONOMY.PUZZLE_CHALLENGE_DIA : 0;
       // (fair play's sanction ②: no puzzle coins while it lasts - solved all the same)
-      if (this.sanctioned('pzBlock')) return { ok: true, paid: 0, dia: 0, blocked: true, me: this.me() };
+      if (this.sanctioned('pzBlock')) { this.bump({ puzzles: 1 }); return { ok: true, paid: 0, dia: 0, blocked: true, me: this.me() }; }
       this.pay(`puzzle ${id}`, E.ECONOMY.PUZZLE, dia);
+      this.bump({ puzzles: 1 });
       return { ok: true, paid: E.ECONOMY.PUZZLE, dia, me: this.me() };
     });
   }
@@ -187,7 +196,8 @@ export class VaultCore {
       if (!draw) won ? p.w++ : p.l++;
       if (p.w >= X.PROMO_WINS) {
         this.set('promo:' + f, null); this.set('shield:' + f, X.PROMO_SHIELD);
-        if (!this.get(`promoPrize:${f}:${p.to}`)) { this.set(`promoPrize:${f}:${p.to}`, Date.now()); const z = X.PROMO_PRIZE; if (z.coin || z.dia) this.pay(`promo ${f} ${p.to}`, z.coin || 0, z.dia || 0); }
+        // (a tier's prize, the first time any family reaches it - v5's big lumps, economy.js PROMO_PRIZE)
+        if (!this.get(`promoPrize:${p.to}`)) { this.set(`promoPrize:${p.to}`, Date.now()); this.set(`promoPrize:${f}:${p.to}`, Date.now()); const z = X.PROMO_PRIZE[p.to]; if (z && (z.coin || z.dia)) { this.pay(`promo ${f} ${p.to}`, z.coin || 0, z.dia || 0); this.set('lump', { what: 'tier', t: p.to, coin: z.coin || 0, dia: z.dia || 0, at: Date.now() }); } }
         return [Math.max(T[p.to], next), 'up'];
       }
       if (p.l >= X.PROMO_WINS) { this.set('promo:' + f, null); return [Math.min(next, T[p.to] - 1), 'failed']; }
@@ -272,20 +282,29 @@ export class VaultCore {
     const log = this.get('adminLog', []); log.unshift({ at: Date.now(), by: String(by || ''), why: 'fair play refund', did: `${f} +${Math.round(dama)} (room ${room.slice(0, 8)})` }); this.set('adminLog', log.slice(0, 50));
     return { ok: true, dama: v };
   }
-  ranked({ room, mode, won, draw, coins, dama, kind, rd, rec, opp }) {
+  ranked({ room, mode, won, draw, coins, dama, kind, rd, rec, opp, points, kinds, behind, jm }) {
     if (typeof room !== 'string' || !/^[0-9a-f]{32}$/.test(room)) return { ok: false, why: 'no room' };
     return this.once('room-' + room, () => {
       // (증강 당구 - kind 'arcade' - moves no rating either, and is kept as its own kind)
       const inv = kind === 'invite' || kind === 'arcade', c = Math.max(0, Math.min(20000, coins | 0)), d = inv ? 0 : Math.max(-E.ECONOMY.DAMA_STEP_MAX, Math.min(E.ECONOMY.DAMA_STEP_MAX, dama | 0));
       // (its own family's rating only - economy.js familyOf)
       const f = E.familyOf(mode);
+      const was = this.damaOf(f);
       if (!inv) { const [v, what] = this.promoStep(f, !!won, !!draw, d); this.set('dama:' + f, v); if (what) this.set('promoLast', { f, what, at: Date.now() }); }
+      if (!inv) {
+        // (경제 v5: the ranked streak - the room paid this game's from the one before it; a division reached the first time
+        // pays DIV_PRIZE - economy.js divisionOf)
+        if (!draw) this.set('streak', won ? this.get('streak', 0) + 1 : 0);
+        const a = E.divisionOf(was), b = E.divisionOf(this.damaOf(f));
+        if (b.d != null && (b.t > a.t || (b.t === a.t && b.d > a.d)) && !this.get(`div:${b.t}:${b.d}`)) { this.set(`div:${b.t}:${b.d}`, Date.now()); this.pay(`division ${f} ${b.t}:${b.d}`, E.ECONOMY.DIV_PRIZE, 0); this.set('lump', { what: 'div', t: b.t, d: b.d, coin: E.ECONOMY.DIV_PRIZE, dia: 0, at: Date.now() }); }
+      }
       if (!inv && Number.isFinite(rd)) { this.set('rd:' + f, Math.max(E.ECONOMY.RD_MIN, Math.min(E.ECONOMY.RD_MAX, rd))); this.set('rdAt:' + f, Date.now()); }
       this.sql.exec(`INSERT INTO matches (at, kind, mode, log, paid, checked, status) VALUES (?, ?, ?, NULL, ?, 1, ?)`, Date.now(), kind === 'arcade' ? 'arcade' : inv ? 'invite' : 'ranked', mode, c, draw ? 'draw' : won ? 'won' : 'lost');
       if (c) this.pay(`${kind === 'arcade' ? 'arcade' : inv ? 'invite' : 'ranked'} ${mode}`, c, 0);
       if (!inv) this.keepGame(room, mode, !!won, c, rec);
       // (a game with a friend: the two's record - friends-core.js; ranked.js payouts gives the other side)
       if (kind === 'invite' && Array.isArray(opp)) this.fr.record(opp, !!won, !!draw);
+      if (kind !== 'arcade') this.bumpGame({ mode, won: !!won, draw: !!draw, ranked: !inv, friend: kind === 'invite', points, kinds, behind, jm });
       return { ok: true };
     });
   }
@@ -382,6 +401,7 @@ export class VaultCore {
       for (const id of ids) { const r = playLesson(id, proofs && proofs[id]); if (!r.ok) return { ok: false, why: `${id}: ${r.why}` }; }
       this.set('prize:' + vol, Date.now());
       if (prize.coin) this.pay(`lessons ${vol}`, prize.coin, 0);
+      this.bump({ lessons: 1 });
       if (prize.id && !this.owns(prize.kind, prize.id)) this.sql.exec(`INSERT INTO owned (kind, id, at) VALUES (?, ?, ?)`, prize.kind, prize.id, Date.now());
       return { ok: true, paid: prize.coin || 0, item: prize.id ? { kind: prize.kind, id: prize.id } : null, me: this.me() };
     });
@@ -410,14 +430,14 @@ export class VaultCore {
       }
       const check = this.env.CHECK_MATCHES === 'true';
       let points, won;
-      if (check) { const r = playMatch(log); if (!r.ok) return { ok: false, why: r.why }; points = r.points; won = r.winner === 0; }
+      this.lastKinds = null; if (check) { const r = playMatch(log); if (!r.ok) return { ok: false, why: r.why }; points = r.points; won = r.winner === 0; this.lastKinds = r.kinds || null; this.lastBehind = r.behind || [0, 0]; }
       else {
         points = Array.isArray(log.points) ? log.points.map(p => Math.max(0, Math.min(60, p | 0))) : [0, 0]; won = log.winner === 0;
         // A legal pool shot can pot several balls. Carom still allows only one point per non-timeout shot.
         const perShot = log.mode === 'eight' ? 15 : log.mode === 'nine' ? 9 : 1;
         if (log.shots.filter(s => s.timeout !== true).length * perShot < points[0] + points[1]) points = [0, 0];
       }
-      let coins = E.matchCoins(kind, log.mode, points, won);
+      let coins = this.capped(kind, E.matchCoins(kind, log.mode, points, won, { bot: log.bot }));
       if (!check) {
         const d = day(), had = (this.sql.exec(`SELECT coins FROM daily WHERE day = ?`, d).toArray()[0] || {}).coins || 0;
         coins = Math.max(0, Math.min(coins, E.ECONOMY.UNCHECKED_DAILY - had));
@@ -425,7 +445,151 @@ export class VaultCore {
       }
       this.sql.exec(`INSERT INTO matches (at, kind, mode, log, paid, checked, status) VALUES (?, ?, ?, ?, ?, ?, 'paid')`, Date.now(), kind, log.mode, null, coins, check ? 1 : 0);   // (the result is kept, not the log)
       if (coins) this.pay(`match ${kind} ${log.mode}`, coins, 0);
+      this.bumpGame({ mode: log.mode, won, draw: log.winner == null, cpu: kind === 'cpu', friend: kind === 'friend', points, kinds: check && this.lastKinds ? this.lastKinds[0] : null, behind: check && this.lastKinds ? this.lastBehind[0] : null });
       return { ok: true, paid: coins, checked: check, me: this.me() };
+    });
+  }
+
+  // ---- 경제 v5 (owner 12-04 - claude/cue-economy-v5-update-plan.md) ----
+  // what a kind of game may still pay today (economy.js DAILY), and that much taken from it
+  capped(kind, coins) {
+    const cap = E.ECONOMY.DAILY[kind]; if (!cap || !(coins > 0)) return Math.max(0, coins | 0);
+    const k = `cap:${kind}:${E.questDay()}`, had = this.get(k, 0), c = Math.max(0, Math.min(coins, cap - had));
+    this.set(k, had + c); return c;
+  }
+  /* The coins' new unit and the counters, once, for an account from before 경제 v5: its coins × CONVERT (rounded up), written
+     down as '단위 변경'; the counters 도전과제 and 퀘스트 read, taken from what is kept of its past (its games, its puzzles,
+     its lessons, its tiers) - so what it has done already opens what it should. */
+  econ5() {
+    if (this.get('econ', 0) >= E.ECONOMY.ECON_V || !this.get('secret')) return;
+    this.set('econ', E.ECONOMY.ECON_V);
+    const c = this.get('coin', 0), to = Math.ceil(c * E.ECONOMY.CONVERT); if (c !== to) this.pay('단위 변경', to - c, 0);
+    const rows = this.sql.exec(`SELECT kind, mode, status FROM matches WHERE status IN ('won', 'lost', 'draw', 'paid')`).toArray();
+    const n = { games: rows.length, wins: rows.filter(r => r.status === 'won').length, rgames: rows.filter(r => r.kind === 'ranked').length, rwins: rows.filter(r => r.kind === 'ranked' && r.status === 'won').length,
+      friend: rows.filter(r => r.kind === 'invite' || r.kind === 'friend').length, cpu: rows.filter(r => r.kind === 'cpu').length,
+      puzzles: this.sql.exec(`SELECT COUNT(*) AS c FROM solved`).toArray()[0].c, lessons: Object.keys(E.ECONOMY.LESSON_PRIZE).filter(v => this.get('prize:' + v)).length };
+    for (const r of rows) if (r.kind === 'ranked' && r.status === 'won') { const k = 'rw:' + (r.mode === 'four' || r.mode === 'three' ? r.mode : r.mode === 'snooker' ? 'snooker' : 'pocket'); n[k] = (n[k] || 0) + 1; }
+    for (const r of rows) n['g:' + r.mode] = (n['g:' + r.mode] || 0) + 1;
+    n.tier = Math.max(0, ...E.FAMILIES.map(f => E.tierOf(this.damaOf(f))));
+    this.set('n', Object.assign({}, this.get('n', {}), n));
+    // (a tier reached before: its lump is not paid again - promoPrize)
+    for (let t = 1; t <= n.tier; t++) if (!this.get(`promoPrize:${t}`)) this.set(`promoPrize:${t}`, Date.now());
+    this.goalsCheck(true);
+  }
+  // 큐 강화: the points put in a cue ([power, spin, guide]); all of them
+  upOf(id) { const u = this.get('up:' + id, null); return Array.isArray(u) && u.length === 3 ? u.map(x => x | 0) : [0, 0, 0]; }
+  ups() { const o = {}; for (const c of E.CUES) { const u = this.upOf(c.id); if (u.some(Boolean)) o[c.id] = u; } return o; }
+  // one step more, in stat k (0 power, 1 spin, 2 guide): never past UP_MAX nor the stat's cap, paid by the cue's rarity
+  upgrade({ req, id, k }) {
+    return this.once(req, () => {
+      const c = E.CUES.find(q => q.id === id), i = k | 0;
+      if (!c || !this.owns('cue', id)) return { ok: false, why: 'not your cue' };
+      if (![0, 1, 2].includes(i)) return { ok: false, why: 'no such stat' };
+      const u = this.upOf(id), lv = u[0] + u[1] + u[2], cost = E.upCost(c.rarity || 0, lv);
+      if (cost == null) return { ok: false, why: 'at its top' };
+      if (!E.upRoom(c, u, i)) return { ok: false, why: 'that stat is full' };
+      if (this.get('coin', 0) < cost) return { ok: false, why: 'not enough' };
+      this.pay(`upgrade ${id} +${lv + 1}`, -cost, 0); u[i]++; this.set('up:' + id, u);
+      return { ok: true, up: u, cost, me: this.me() };
+    });
+  }
+  // the points put elsewhere (as many as there are): UP_REDO coins
+  regroup({ req, id, up }) {
+    return this.once(req, () => {
+      const c = E.CUES.find(q => q.id === id); if (!c || !this.owns('cue', id)) return { ok: false, why: 'not your cue' };
+      const u = this.upOf(id), n = u[0] + u[1] + u[2], v = Array.isArray(up) && up.length === 3 ? up.map(x => Math.max(0, x | 0)) : null;
+      if (!v || v[0] + v[1] + v[2] !== n) return { ok: false, why: 'bad points' };
+      // (each point must raise its stat - none past a cap)
+      const base = E.upStat(c, [0, 0, 0]), got = E.upStat(c, v); if (E.UP_STATS.some((s, j) => got[s] - base[s] !== v[j])) return { ok: false, why: 'that stat is full' };
+      if (v.every((x, j) => x === u[j])) return { ok: true, up: u, me: this.me() };
+      if (this.get('coin', 0) < E.ECONOMY.UP_REDO) return { ok: false, why: 'not enough' };
+      this.pay(`regroup ${id}`, -E.ECONOMY.UP_REDO, 0); this.set('up:' + id, v);
+      return { ok: true, up: v, me: this.me() };
+    });
+  }
+  // the family the card shows (선수증 공 고르기): carom, pocket, snooker - or null, the highest
+  show({ fam }) { if (fam != null && !E.FAMILIES.includes(fam)) return { ok: false, why: 'no such family' }; this.set('show', fam || null); return { ok: true, me: this.me() }; }
+  // a title worn before 12-04, when the first seven were everyone's: kept (asked once, by the app, for the one it wears)
+  legacy({ id }) {
+    const LEGACY = ['rookie', 'four', 'three', 'pocket', 'night', 'calm', 'spin'];
+    if (this.get('legacy') || !LEGACY.includes(id) || this.get('since', Date.now()) > (+this.env.ECON5_AT || 1797000000000)) return { ok: false };
+    this.set('legacy', id); this.give('title', id); return { ok: true, me: this.me() };
+  }
+  /* A game ended (ranked, with a friend, the computer, one device): what it adds to the counters (content/60-goals.js). g:
+     { mode, won, draw, ranked, friend, cpu, points: [mine, theirs], kinds: this side's shot kinds, behind, jm } */
+  bumpGame(g) {
+    const n = { games: 1, ['g:' + g.mode]: 1 }, k = g.kinds && typeof g.kinds === 'object' ? g.kinds : {};
+    if (g.won) n.wins = 1;
+    if (g.ranked) { n.rgames = 1; if (g.won) { n.rwins = 1; n['rw:' + (g.mode === 'four' || g.mode === 'three' ? g.mode : g.mode === 'snooker' ? 'snooker' : 'pocket')] = 1; } }
+    if (g.friend) n.friend = 1; if (g.cpu) n.cpu = 1;
+    for (const q of ['bank', 'combo', 'three', 'long', 'draw']) if (k[q] > 0) n[q] = Math.min(60, k[q] | 0);
+    const h = new Date(Date.now() + 9 * 3600000).getUTCHours(); if (h >= 22 || h < 4) n.night = 1;
+    if (g.won && (g.behind | 0) >= 3) n.comeback = 1;
+    if (g.won && Array.isArray(g.points) && (g.points[0] | 0) > 0 && (g.points[1] | 0) === 0) n.shutout = 1;
+    if (g.ranked && g.jm === 10) n.jack10 = 1;
+    this.bump(n, { rbest: g.ranked && g.won ? this.get('streak', 0) : null });
+  }
+  /* Counters added to (n: { name: how many }); set: ones that hold a best (rbest) - then the 도전과제 met and the quests moved */
+  bump(n, set) {
+    const c = this.get('n', {});
+    for (const k in n) c[k] = (c[k] || 0) + n[k];
+    if (set && set.rbest != null) c.rbest = Math.max(c.rbest || 0, set.rbest);
+    c.tier = Math.max(c.tier || 0, ...E.FAMILIES.map(f => E.tierOf(this.damaOf(f))));
+    this.set('n', c);
+    // (the quests now: each a counter's rise since it was given)
+    for (const per of ['day', 'week']) { const q = this.questsOf(per); let ch = false; for (const x of q.list) { const d = n[x.n] || 0; if (d && x.have < x.need) { x.have = Math.min(x.need, x.have + d); ch = true; } } if (ch) this.set('q:' + per, q); }
+    this.goalsCheck();
+  }
+  // 도전과제 met (and not yet had): the title, its card face, ACH_PAY coins - told (achNew) unless quiet (the first look after
+  // 경제 v5, for what was done before: opened, paid, not shouted)
+  goalsCheck(quiet) {
+    const c = this.get('n', {}), had = this.get('ach', {}), news = this.get('achNew', []);
+    for (const a of E.ACHIEVEMENTS) {
+      if (had[a.title] || (c[a.n] || 0) < a.need) continue;
+      const t = E.TITLES.find(q => q.id === a.title), coin = E.ACH_PAY[(t && t.rarity) || 0] || 0;
+      had[a.title] = Date.now(); this.give('title', a.title); if (a.card) this.give('card', a.card);
+      if (coin) this.pay(`도전과제 ${a.title}`, coin, 0);
+      if (!quiet) news.unshift({ id: a.title, coin, card: a.card || null, at: Date.now() });
+    }
+    this.set('ach', had); this.set('achNew', news.slice(0, 8));
+  }
+  // a period's quests (per: 'day' | 'week'): made on the first look in it - this account's own picks (content/60-goals.js)
+  questsOf(per) {
+    const key = per === 'week' ? E.questWeek() : E.questDay(), q = this.get('q:' + per, null);
+    if (q && q.key === key) return q;
+    const seed = (this.get('since', 1) % 2147483647) | 0, list = E.questsFor(seed, key, per).map(x => ({ id: x.id, n: x.n, need: x.need, have: 0, took: false }));
+    const nq = { key, list, swap: false, all: false }; this.set('q:' + per, nq); return nq;
+  }
+  goals() {
+    const c = this.get('n', {}), ach = this.get('ach', {});
+    const show = per => { const q = this.questsOf(per); return { key: q.key, swap: q.swap, all: q.all, list: q.list.map(x => { const d = E.questById(x.id) || {}; return { id: x.id, n: x.n, need: x.need, have: x.have, took: x.took, coin: d.coin || 0, dia: d.dia || 0, say: d.say || '' }; }) }; };
+    return { counts: c, ach, achNew: this.get('achNew', []), quests: { day: show('day'), week: show('week'), next: E.questNext() } };
+  }
+  // a quest's reward taken (once it is done); and all three's, the last one taken
+  claim({ req, per, id }) {
+    return this.once(req, () => {
+      if (per !== 'day' && per !== 'week') return { ok: false, why: 'no such quest' };
+      const q = this.questsOf(per), x = q.list.find(y => y.id === id), d = E.questById(id);
+      if (!x || !d) return { ok: false, why: 'no such quest' };
+      if (x.have < x.need) return { ok: false, why: 'not done yet' };
+      if (x.took) return { ok: true, paid: 0, me: this.me() };
+      x.took = true; this.pay(`퀘스트 ${per} ${id}`, d.coin || 0, d.dia || 0);
+      let all = null; if (!q.all && q.list.every(y => y.took)) { q.all = true; all = E.QUEST_ALL[per]; this.pay(`퀘스트 ${per} 셋 다`, all.coin || 0, all.dia || 0); }
+      this.set('q:' + per, q);
+      return { ok: true, paid: d.coin || 0, dia: d.dia || 0, all, me: this.me() };
+    });
+  }
+  // one of today's quests not begun swapped for another, once a day
+  swap({ req, id }) {
+    return this.once(req, () => {
+      const q = this.questsOf('day'), i = q.list.findIndex(y => y.id === id);
+      if (i < 0 || q.swap || q.list[i].have > 0) return { ok: false, why: 'cannot swap' };
+      const pool = q.list[i] && E.QUESTS.shot.some(y => y.id === id) ? E.QUESTS.shot : E.QUESTS.easy;
+      const left = pool.filter(y => !q.list.some(z => z.id === y.id));
+      if (!left.length) return { ok: false, why: 'cannot swap' };
+      const seed = ((this.get('since', 1) % 2147483647) | 0) ^ 0x5bd1e995, pick = left[(seed >>> 0) % left.length];
+      q.list[i] = { id: pick.id, n: pick.n, need: pick.need, have: 0, took: false }; q.swap = true; this.set('q:' + 'day', q);
+      return { ok: true, me: this.me() };
     });
   }
 
@@ -451,9 +615,10 @@ export class VaultCore {
     this.tx(() => {
       // one that does not play out as the app said: turned down, and from now on every match of this account is checked
       if (!out.ok) { this.sql.exec(`UPDATE matches SET status = 'rejected', why = ?, cp = NULL, log = NULL WHERE n = ?`, out.why, row.n); this.set('caught', Date.now()); return; }
-      const coins = E.matchCoins(row.kind, log.mode, out.points, out.winner === 0);
+      const coins = this.capped(row.kind, E.matchCoins(row.kind, log.mode, out.points, out.winner === 0, { bot: log.bot }));
       this.sql.exec(`UPDATE matches SET status = 'paid', paid = ?, checked = 1, cp = NULL, log = NULL WHERE n = ?`, coins, row.n);
       if (coins) this.pay(`match ${row.kind} ${log.mode}`, coins, 0);
+      this.bumpGame({ mode: log.mode, won: out.winner === 0, draw: out.winner == null, cpu: row.kind === 'cpu', friend: row.kind === 'friend', points: out.points, kinds: out.kinds ? out.kinds[0] : null, behind: out.behind ? out.behind[0] : 0 });
     });
     this.job = null;                                                          // retain the finished replay if the transaction fails
     return this.sql.exec(`SELECT 1 FROM matches WHERE status = 'checking' LIMIT 1`).toArray().length > 0;

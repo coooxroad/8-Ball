@@ -271,7 +271,8 @@ export async function friendsRoute(core, what, body, { acct, dir, vault, room, c
   if (what === 'friends' || what === 'friend/hi') {
     // (the face its friends see: the rating from here; the card's look and the 연속 출석 days as the app says - only a look)
     const look = body.look && typeof body.look === 'object' ? body.look : {};
-    const face = { dama: me.dama, joined: !!me.joined, card: typeof look.card === 'string' && core.known('card', look.card) ? look.card : null,
+    // (dama: the family the card shows - 경제 v5's 선수증 공 고르기, core.js show - else the highest; fire: the ranked streak)
+    const face = { dama: me.show && me.damas && me.damas[me.show] != null ? me.damas[me.show] : me.dama, fam: me.show || null, fire: me.streak || 0, joined: !!me.joined, card: typeof look.card === 'string' && core.known('card', look.card) ? look.card : null,
       title: typeof look.title === 'string' && core.known('title', look.title) ? look.title : null, streak: Math.max(0, Math.min(9999, look.streak | 0)), icon: Math.max(0, Math.min(63, look.icon | 0)) };
     const doing = typeof body.doing === 'string' && /^[a-z]{2,12}$/.test(body.doing) ? body.doing : null;
     const key = JSON.stringify([face, doing]), t = Date.now();

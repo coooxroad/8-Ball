@@ -1,84 +1,142 @@
-/* ================= a ranked game's rating, before the receipt (owner 11-22, 시안 A1 원형 게이지) =================
+/* ================= a ranked game's rating, before the receipt (owner 11-22 원형 게이지; 12-04 시안 A: the ring is a division) =================
    After 승리 / 패배 and before the receipt (50-receipt.js): the tier's ball in the middle of a ring that is the way through
-   the tier, the rating counted from what it was to what it is, then the coins the game paid flying up into the purse.
-   The ring as a game's health bar shows a change (owner 11-22: "체력바 증감 직관적으로"): a gain is shown first as a pale
-   segment of the ring from the old place to the new, then the gold fill runs up into it; a loss drops the fill at once
-   to the new place and leaves the lost part in red, which drains away after a moment - so the size of the change is
-   seen before anything moves. Near the next tier (from 70% of the way) the ring runs from this tier's colour into the
-   next one's, and the ball is being painted over in the next tier's ball from below - the edge between them rippling,
-   all but the next tier's ball at the very top (on this screen only: the 선수증 keeps its ball). A tap skips to the end
-   and goes on. rise.run(o, done): o = { from, to, coins }; done() shows the receipt. */
+   this division (티어 단계 III · II · I - economy.js divisionOf; owner 12-04: on a ring the whole tier long, +7 was 2% of it
+   and nothing was seen), the division's name over it ('골드 II'), the three divisions as pips under it, the change big
+   beside the rating counted from what it was to what it is.
+   The ring as a game's health bar shows a change (owner 11-22): a gain is shown first as a pale segment from the old place
+   to the new, then the gold fill runs up into it; a loss drops the fill at once and leaves the lost part in red, which
+   drains away. A gain into the next division fills this one, bursts - light, paper bits, the name stamped anew ('골드 III
+   → 골드 II'), the first time '+500 단계 첫 도달' (economy.js DIV_PRIZE; this device's record of divisions seen, prefs.divSeen)
+   - and runs on in the new one; a loss out of one shows the one below, the red coming down from the top. Near the next
+   tier (division I, from 70% of it) the ball is painted over in the next tier's ball from below. Then the coins (경제 v5:
+   o.pay - the room's steps, economy.js rankedCoins): 승리 기본 → 티어 → 연승 불꽃 → 대박, counted up line by line, a jackpot
+   raining coins, all of it flying into the purse. A tap skips to the end and goes on. rise.run(o, done): o = { from, to,
+   coins, pay? }; done() shows the receipt. */
 const rise = {
-  box: null, raf: 0, t: 0, done: null,
+  box: null, raf: 0, t: 0, done: null, end: 3.4,
   run(o, done) {
     rise.stop(); rise.done = done;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || o.from == null || o.to == null) return done();
-    const tier = tierAt(o.from), ti = tier.i, last = tier.hi == null, gain = o.to >= o.from, name = tier.name;
-    const u = receipt.scale();
-    const ring = el('canvas', { class: 'rs-ring' }), num = el('b', { class: 'rs-num' }), dv = el('span', { class: 'rs-dv' + (gain ? ' up' : ' down'), text: `${gain ? '▲' : '▼'}${Math.abs(o.to - o.from)}` });
+    const A = tierAt(o.from), B = tierAt(o.to), gain = o.to >= o.from, u = receipt.scale();
+    const ring = el('canvas', { class: 'rs-ring' }), num = el('b', { class: 'rs-num' }), dv = el('span', { class: 'rs-dv' + (gain ? ' up' : ' down'), text: `${gain ? '+' : '−'}${Math.abs(o.to - o.from)}` });
+    const name = el('div', { class: 'rs-tier' }), pips = el('div', { class: 'rs-pips' }, [0, 1, 2].map(k => el('i', { text: DIV_NAMES[k] })));
     const left = el('div', { class: 'rs-next' }), purse = el('div', { class: 'rs-purse' }, [el('i'), el('b', { text: '+0' })]);
-    const box = rise.box = el('div', { id: 'rise', style: `--u:${u.toFixed(3)}` }, [el('i', { class: 'shade' }),
-      el('div', { class: 'rs-mid' }, [el('div', { class: 'rs-tier', text: name }), ring, el('div', { class: 'rs-val' }, [num, dv]), left]),
-      o.coins ? purse : null, el('small', { class: 'rs-tap', text: '탭하면 넘어가요' })]);
-    box.addEventListener('pointerdown', e => { e.preventDefault(); rise.t = Math.max(rise.t, 9); });
+    const pay = o.pay && o.pay.total ? o.pay : null, lines = el('div', { class: 'rs-pay' });
+    const box = rise.box = el('div', { id: 'rise', style: `--u:${u.toFixed(3)}` }, [el('i', { class: 'shade' }), el('i', { class: 'rs-rays' }), el('div', { class: 'rs-bits' }),
+      el('div', { class: 'rs-mid' }, [name, el('div', { class: 'rs-ringbox' }, [ring, dv]), el('div', { class: 'rs-val' }, num), pips, left]),
+      pay ? lines : null, o.coins ? purse : null, el('small', { class: 'rs-tap', text: '탭하면 넘어가요' })]);
+    box.addEventListener('pointerdown', e => { e.preventDefault(); rise.t = Math.max(rise.t, rise.end - 0.1); });
     document.body.appendChild(box);
     const S = Math.round(250 * u), dpr = Math.min(2, devicePixelRatio || 1); ring.width = ring.height = Math.round(S * dpr); ring.style.width = ring.style.height = S + 'px';
     const g = ring.getContext('2d'); g.scale(dpr, dpr);
-    const ball = new Image(), nextBall = new Image(); ball.src = `ui/tier-ball-${TIERS[ti][0]}.webp`; if (!last) nextBall.src = `ui/tier-ball-${TIERS[ti + 1][0]}.webp`;
-    const c0 = TIER_TONE[TIERS[ti][0]].flat, c1 = last ? c0 : TIER_TONE[TIERS[ti + 1][0]].flat;
-    // the timeline (seconds): the ghost shown at .3; a gain's fill runs .55-1.55; a loss's red drains .95-1.75; the coins
-    // fly from 1.9; on to the receipt at 3.4 (the coins' last at about 3.1)
-    let t0 = performance.now(), coinsAt = 0;
+    const img = id => { const i = new Image(); i.src = `ui/tier-ball-${id}.webp`; return i; };
+    const balls = { [A.id]: img(A.id), [B.id]: img(B.id) }; for (const T of [A, B]) if (T.i < TIERS.length - 1) balls[TIERS[T.i + 1][0]] = img(TIERS[T.i + 1][0]);
+    // (the first time this division is reached: told - this device's record of the divisions seen, begun from where it is now)
+    if (!Array.isArray(prefs.divSeen)) { prefs.divSeen = []; for (const T of [A]) for (let d = 0; d <= (T.d == null ? 2 : T.d); d++) for (let t = 0; t <= T.i; t++) prefs.divSeen.push(`${t}:${d}`); }
+    const first = gain && B.d != null && (B.i > A.i || B.d !== A.d) && !prefs.divSeen.includes(`${B.i}:${B.d}`);
+    if (first) { prefs.divSeen.push(`${B.i}:${B.d}`); savePrefs(); }
+    // the coins' lines (경제 v5), each in turn after the ring
+    const steps = !pay ? [] : [['승리 기본', pay.base], [`${A.name} ×${(ECONOMY.TIER_MULT[A.i] || 1).toFixed(1)}`, pay.tier], pay.streak ? [`${Math.round(pay.sb * 100)}% 연승`, pay.streak, 'fire'] : null, pay.jm > 1 ? [`대박 ×${pay.jm}!`, pay.jack, 'jack'] : null].filter(q => q && (q[1] || q[2]));
+    if (!pay && !gain) steps.length = 0;
+    const ringEnd = rise.at(o, 0).up ? 2.5 : 1.9, payAt = ringEnd + 0.2, step = 0.45;
+    rise.end = (pay ? payAt + steps.length * step + 1.4 : ringEnd + 1.5);
+    let t0 = performance.now(), coinsAt = 0, burstAt = 0, shownLines = 0, lastName = '';
     rise.t = 0;
     const frame = () => {
       if (!rise.box) return;
       const now = performance.now(); rise.t += (now - t0) / 1000; t0 = now; const t = rise.t;
-      const { p0, p1, ghost, fill, trail, shown, near, paint, left: say } = rise.at(o, t);
-      num.textContent = shown.toLocaleString('ko-KR');
-      left.textContent = say;
+      const z = rise.at(o, t), T = z.div;
+      num.textContent = z.shown.toLocaleString('ko-KR'); left.textContent = z.left;
+      if (lastName !== T.dname) { lastName = T.dname; name.textContent = T.dname; pips.querySelectorAll('i').forEach((p, k) => { p.className = T.d == null ? 'f' : k < T.d ? 'f' : k === T.d ? 'on' : ''; }); }
+      name.style.color = TIER_TONE[T.id].flat;
+      // the division reached: once, the burst - the light, the paper bits, the name stamped, the prize
+      if (z.up && z.burst > 0 && !burstAt) {
+        burstAt = 1; box.classList.add('burst'); SND.good(); rise.bits(box, TIER_TONE[B.id].flat);
+        name.replaceChildren(el('s', { text: A.dname + ' → ' }), el('b', { text: B.dname })); lastName = '';
+        name.animate([{ transform: 'scale(1.6) rotate(-6deg)', opacity: 0 }, { transform: 'scale(.92) rotate(-3deg)', opacity: 1, offset: 0.6 }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,1.4,.4,1)' });
+        if (first) { const ch = el('div', { class: 'rs-chunk' }, [el('i'), el('b', { text: '+' + ECONOMY.DIV_PRIZE }), el('small', { text: '단계 첫 도달' })]); box.appendChild(ch); }
+      }
+      if (z.up && z.burst > 0.6 && name.firstChild && name.firstChild.tagName === 'S') { name.textContent = B.dname; lastName = B.dname; }
       // the ring
+      const c0 = TIER_TONE[T.id].flat, nx = T.i < TIERS.length - 1 ? TIER_TONE[TIERS[T.i + 1][0]].flat : c0;
       const R = S / 2, w = Math.max(8, S * 0.055), r = R - w / 2 - 2, a0 = -Math.PI / 2, arc = (f0, f1, style) => { if (f1 - f0 < 1e-4) return; g.strokeStyle = style; g.beginPath(); g.arc(R, R, r, a0 + f0 * Math.PI * 2, a0 + f1 * Math.PI * 2); g.stroke(); };
       g.clearRect(0, 0, S, S); g.lineWidth = w; g.lineCap = 'round';
       arc(0, 1, 'rgba(255,255,255,.13)');
       let fillStyle = c0;
-      if (near) { const gr = g.createConicGradient ? g.createConicGradient(a0, R, R) : null; if (gr) { gr.addColorStop(0, c0); gr.addColorStop(0.6, c0); gr.addColorStop(1, c1); fillStyle = gr; } }
-      if (ghost && gain) arc(p0, trail, `rgba(255,248,220,${0.55 + 0.25 * Math.sin(t * 9)})`);   // (the gain to come, pale and pulsing)
-      if (ghost && !gain) arc(p1, trail, '#e5584f');                                             // (the loss, red, draining)
-      arc(0, fill, fillStyle);
-      if (fill > 0.01) { const a = a0 + fill * Math.PI * 2; g.fillStyle = '#fff'; g.shadowColor = c1; g.shadowBlur = 14; g.beginPath(); g.arc(R + r * Math.cos(a), R + r * Math.sin(a), w * 0.42, 0, 7); g.fill(); g.shadowBlur = 0; }
+      if (z.near) { const gr = g.createConicGradient ? g.createConicGradient(a0, R, R) : null; if (gr) { gr.addColorStop(0, c0); gr.addColorStop(0.6, c0); gr.addColorStop(1, nx); fillStyle = gr; } }
+      if (z.ghost && z.gain) arc(z.fill, z.trail, `rgba(255,248,220,${0.55 + 0.25 * Math.sin(t * 9)})`);   // (the gain to come, pale and pulsing)
+      if (z.ghost && !z.gain) arc(z.fill, z.trail, '#e5584f');                                            // (the loss, red, draining)
+      arc(0, z.fill, fillStyle);
+      if (z.fill > 0.01) { const a = a0 + z.fill * Math.PI * 2; g.fillStyle = '#fff'; g.shadowColor = nx; g.shadowBlur = 14; g.beginPath(); g.arc(R + r * Math.cos(a), R + r * Math.sin(a), w * 0.42, 0, 7); g.fill(); g.shadowBlur = 0; }
       // the ball, and near the next tier its next ball rising over it from below, the edge rippling
-      const B = S * 0.66, bx = R - B / 2, by = R - B / 2;
-      if (ball.complete && ball.naturalWidth) g.drawImage(ball, bx, by, B, B);
-      if (paint > 0 && nextBall.complete && nextBall.naturalWidth) {
-        const level = by + B * (1 - (0.06 + 0.9 * paint)), amp = B * 0.035 * (1 - paint * 0.5);
-        g.save(); g.beginPath(); g.moveTo(bx, by + B + 2);
-        for (let x = 0; x <= B; x += 3) g.lineTo(bx + x, level + Math.sin(x / B * 9 + t * 3.1) * amp + Math.sin(x / B * 4 - t * 1.7) * amp * 0.6);
-        g.lineTo(bx + B, by + B + 2); g.closePath(); g.clip(); g.drawImage(nextBall, bx, by, B, B); g.restore();
+      const ball = balls[T.id], nextBall = T.i < TIERS.length - 1 ? balls[TIERS[T.i + 1][0]] : null;
+      const Bz = S * 0.66, bx = R - Bz / 2, by = R - Bz / 2, pop = z.up ? 1 + 0.12 * Math.sin(Math.PI * clamp01(z.burst * 2)) : 1;
+      if (ball && ball.complete && ball.naturalWidth) g.drawImage(ball, R - Bz * pop / 2, R - Bz * pop / 2, Bz * pop, Bz * pop);
+      if (z.paint > 0 && nextBall && nextBall.complete && nextBall.naturalWidth) {
+        const level = by + Bz * (1 - (0.06 + 0.9 * z.paint)), amp = Bz * 0.035 * (1 - z.paint * 0.5);
+        g.save(); g.beginPath(); g.moveTo(bx, by + Bz + 2);
+        for (let x = 0; x <= Bz; x += 3) g.lineTo(bx + x, level + Math.sin(x / Bz * 9 + t * 3.1) * amp + Math.sin(x / Bz * 4 - t * 1.7) * amp * 0.6);
+        g.lineTo(bx + Bz, by + Bz + 2); g.closePath(); g.clip(); g.drawImage(nextBall, bx, by, Bz, Bz); g.restore();
       }
-      // the coins: up from the ball into the purse, each adding to it
-      if (o.coins && t > 1.9) {
-        if (!coinsAt) { coinsAt = 1; purse.classList.add('on'); rise.coins(box, ring, purse, o.coins); }
+      // the coins: their lines one by one (경제 v5), then all of it up into the purse
+      if (pay) {
+        while (shownLines < steps.length && t > payAt + shownLines * step) {
+          const [k, v, cls] = steps[shownLines++], row = el('div', { class: 'rs-line' + (cls ? ' ' + cls : '') }, [cls === 'fire' ? fireTag(Math.round(pay.sb / ECONOMY.STREAK_STEP) + ECONOMY.STREAK_FROM - 1) : null, el('span', { text: k }), el('b', { text: (v >= 0 ? '+' : '') + v.toLocaleString('ko-KR') })]);
+          lines.appendChild(row); SND.tap();
+          if (cls === 'jack') { box.classList.add('jack'); rise.rain(box); SND.good(); }
+        }
+        if (shownLines === steps.length && t > payAt + steps.length * step && !lines.querySelector('.tot')) lines.appendChild(el('div', { class: 'rs-line tot' }, [el('i'), el('b', { text: pay.total.toLocaleString('ko-KR') })]));
       }
-      if (t > 3.4) return rise.finish();
+      const flyAt = pay ? payAt + steps.length * step + 0.2 : ringEnd;
+      if (o.coins && t > flyAt && !coinsAt) { coinsAt = 1; purse.classList.add('on'); rise.coins(box, pay ? lines : ring, purse, o.coins); }
+      if (t > rise.end) return rise.finish();
       rise.raf = requestAnimationFrame(frame);
     };
     rise.raf = requestAnimationFrame(frame);
     setTimeout(() => { if (rise.box === box) (gain ? SND.good : SND.bad)(); }, gain ? 1500 : 900);
   },
-  /* Where the gauge is at t seconds in, for o = { from, to } (numbers only - checked in test/browser/result.js):
-     p0, p1 - the old and new rating as parts of the ring (the way through the tier the game began in: a rating that left it
-     shows as an empty or a full ring; the top tier's is always full); ghost - the change shown (from .3 s); fill - the
-     gold, trail - the far end of the pale gain to come or of the red loss draining; shown - the number counted so far;
-     near - within 30% of the next tier, paint - how far its ball has risen over this one (0..1); left - the words under it. */
+  // paper bits bursting from the ring (a division reached)
+  bits(box, c) {
+    const host = box.querySelector('.rs-bits'), cs = [c, '#fff3c4', '#ffd25e', '#ffffff', '#e8a93a'];
+    for (let i = 0; i < 46; i++) {
+      const b = el('i', { style: `background:${cs[i % cs.length]}` }); host.appendChild(b);
+      const a = Math.random() * Math.PI * 2, d = 140 + Math.random() * 320;
+      b.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d * 0.7 + 120}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }],
+        { duration: 1300 + Math.random() * 700, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'forwards' });
+    }
+  },
+  // coins raining (a jackpot)
+  rain(box) {
+    for (let i = 0; i < 34; i++) {
+      const c = el('i', { class: 'rs-coin rain', style: `left:${(Math.random() * 100).toFixed(1)}vw` }); box.appendChild(c);
+      c.animate([{ transform: `translateY(-10vh) rotate(${Math.random() * 90}deg)` }, { transform: `translateY(110vh) rotate(${360 + Math.random() * 360}deg)` }], { duration: 1200 + Math.random() * 900, delay: Math.random() * 500, easing: 'cubic-bezier(.4,0,1,1)', fill: 'both' });
+    }
+  },
+  /* Where the gauge is at t seconds in, for o = { from, to } (numbers only - checked in test/browser/result.js): div - the
+     division the ring is (tierAt's); p0, p1 - the old and new rating as parts of it; ghost - the change shown (from .3 s);
+     fill - the gold, trail - the far end of the pale gain to come or of the red loss draining; shown - the number counted
+     so far; up - a gain into the next division (or tier): the ring fills .55-1.15 s, bursts from 1.15 s (burst 0..1), and
+     the new one fills 1.6-2.3 s; down - a loss out of it: the one below, the red from the top; near - 70% of the way
+     through division I, paint - how far the next tier's ball has risen (0..1); left - the words under it. */
   at(o, t) {
-    const tier = tierAt(o.from), { lo, hi } = tier, last = hi == null;
-    const part = v => last ? 1 : clamp01((v - lo) / (hi - lo));
-    const p0 = part(o.from), p1 = part(o.to), gain = o.to >= o.from;
-    const ghost = t > 0.3, run = gain ? easeOut((t - 0.55) / 1.0) : easeOut((t - 0.95) / 0.8);
-    const fill = gain ? p0 + (p1 - p0) * run : p1, trail = gain ? p1 : p0 + (p1 - p0) * run;   // (a loss: the fill is already down; the red trails)
-    const shown = Math.round(o.from + (o.to - o.from) * (gain ? run : Math.max(run, t > 0.3 ? 1 : 0)));
-    const near = !last && Math.max(fill, p0) >= 0.7, paint = near ? clamp01((fill - 0.7) / 0.3) : 0;
-    return { p0, p1, gain, ghost, fill, trail, shown, near, paint, left: last ? '최고 등급' : `${tier.next}까지 ${Math.max(0, hi - shown)}` };
+    const A = tierAt(o.from), B = tierAt(o.to), gain = o.to >= o.from, same = A.i === B.i && A.d === B.d;
+    const part = (T, v) => T.dhi == null ? 1 : clamp01((v - T.dlo) / (T.dhi - T.dlo));
+    const up = gain && !same, down = !gain && !same, ghost = t > 0.3;
+    let div = A, p0 = part(A, o.from), p1 = part(A, o.to), fill, trail, burst = 0, shown;
+    if (up) {
+      burst = clamp01((t - 1.15) / 0.9);
+      if (t < 1.15) { p1 = 1; const r1 = easeOut((t - 0.55) / 0.6); fill = p0 + (1 - p0) * r1; trail = 1; }
+      else { div = B; p0 = 0; p1 = part(B, o.to); fill = p1 * easeOut((t - 1.6) / 0.7); trail = p1; }
+      shown = Math.round(o.from + (o.to - o.from) * easeOut((t - 0.55) / 1.75));
+    } else if (gain) { const run = easeOut((t - 0.55) / 1.0); fill = p0 + (p1 - p0) * run; trail = p1; shown = Math.round(o.from + (o.to - o.from) * run); }
+    else {
+      const run = easeOut((t - 0.95) / 0.8);
+      if (down) { div = B; p0 = 1; p1 = part(B, o.to); }
+      fill = p1; trail = p0 + (p1 - p0) * run; shown = ghost ? o.to : o.from;
+    }
+    const near = div.d === 2 && div.hi != null && Math.max(fill, up && div === A ? p0 : 0) >= 0.7, paint = near ? clamp01((fill - 0.7) / 0.3) : 0;
+    const left = div.dnext ? `${div.dnext}까지 ${Math.max(0, div.dhi - Math.max(shown, div.dlo))}` : '최고 등급';
+    return { div, p0, p1, gain, ghost, fill, trail, shown, up, down, burst, near, paint, left };
   },
   // the coins flying (B, owner 11-21): a few coin pictures from the ball up to the purse, its number counting up
   coins(box, from, purse, n) {
@@ -98,7 +156,7 @@ const rise = {
   wait(done) {
     const t0 = performance.now(), go = () => {
       const o = ranked.on, r = o && o.result;
-      if (r && r.dama) { const me = o.seat; return rise.run({ from: o.dama, to: r.dama[me], coins: (r.coins && r.coins[me]) || 0 }, done); }
+      if (r && r.dama) { const me = o.seat; return rise.run({ from: o.dama, to: r.dama[me], coins: (r.coins && r.coins[me]) || 0, pay: r.pay ? r.pay[me] : null }, done); }
       if (!o || performance.now() - t0 > 4000 || st.screen !== 'play') return done();   // (the room's word: usually there already - 11-22)
       setTimeout(go, 120);
     };

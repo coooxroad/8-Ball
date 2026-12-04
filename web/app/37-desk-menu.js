@@ -41,13 +41,20 @@ const menuIco = k => {
   return s;
 };
 // my rating and tier (economy.js TIER_AT; 33-desk-play.js TIERS)
-function myTier() { return tierAt(net.me && net.me.dama != null ? net.me.dama : ECONOMY.DAMA_START); }
+// (경제 v5, owner 12-04 - 선수증 공 고르기: the family the card shows, chosen on 선수증 꾸미기 (60-card-edit.js) - else the highest)
+function myFam() { return net.me && net.me.show && net.me.damas && net.me.damas[net.me.show] != null ? net.me.show : null; }
+function myTier() { const f = myFam(); return tierAt(f ? net.me.damas[f] : net.me && net.me.dama != null ? net.me.dama : ECONOMY.DAMA_START); }
 // a rating's tier, and the way to the next (anyone's: the other player's card on a match's opening too)
 function tierAt(dama) {
   const T = ECONOMY.TIER_AT;
   const i = Math.min(TIERS.length - 1, Math.max(0, T.filter(x => dama >= x).length - 1)), hi = T[i + 1];
+  /* (티어 단계, owner 11-29 · 12-04: III · II · I - economy.js divisionOf. dname '골드 II'; the way to the next division -
+     dnext its name, dneed how far, dpart how far along; from I the next is the next tier's III, through its 승급전) */
+  const dv = divisionOf(dama), dn = dv.d == null ? TIERS[i][1] : `${TIERS[i][1]} ${DIV_NAMES[dv.d]}`;
+  const dnext = dv.d == null ? null : dv.d < 2 ? `${TIERS[i][1]} ${DIV_NAMES[dv.d + 1]}` : hi == null ? null : TIERS[i + 1][1] + (i + 1 < TIERS.length - 1 ? ' III' : '');
   return { dama, i, id: TIERS[i][0], name: TIERS[i][1], lo: T[i], hi, next: hi == null ? null : TIERS[i + 1][1], need: hi == null ? 0 : hi - dama,
-    part: hi == null ? 1 : clamp01((dama - T[i]) / (hi - T[i])) };
+    part: hi == null ? 1 : clamp01((dama - T[i]) / (hi - T[i])),
+    d: dv.d, dname: dn, dlo: dv.lo, dhi: dv.hi, dnext, dneed: dv.hi == null ? 0 : dv.hi - dama, dpart: dv.hi == null ? 1 : clamp01((dama - dv.lo) / (dv.hi - dv.lo)) };
 }
 // 훈련's four parts, each its own card: the same choices its rail makes (34-desk-train.js), then 훈련's place
 function trainGo(t) {
@@ -181,11 +188,12 @@ function playerCard(o) {
   return el(o.tap ? 'button' : 'div', Object.assign({ class: `mn-pc t-${t.id}` + (bg ? ` bg-${bg}` : ''), 'aria-label': `선수증, ${o.name}, ${t.name}, 레이팅 ${t.dama}` + (ttl ? `, ${ttl.name}` : '') }, o.tap ? { onclick: o.tap } : { role: 'group' }), [
     el('span', { class: 'mn-rim', 'aria-hidden': 'true' }, el('img', { class: 'fxp', 'data-fx': 'glint:.95', alt: '' })), el('span', { class: 'mn-face', 'aria-hidden': 'true' }), el('span', { class: 'mn-sheen', 'aria-hidden': 'true' }, el('img', { class: 'fxp', 'data-fx': 'glint:.55', alt: '' })),
     ...[0, 1, 2, 3].map(k => el('i', { class: 'mn-sp s' + k, 'aria-hidden': 'true' })),
-    el('div', { class: 'hd' }, [el('span', { text: `선수증 · ${t.name}` })]),
+    el('div', { class: 'hd' }, [el('span', { text: `선수증 · ${t.dname}` })]),
     el('span', { class: 'av', text: o.av || (o.name || '?').slice(0, 1) }),
-    el('b', { class: 'nm', text: o.name }), ttl ? el('small', { class: 'who ttl', text: ttl.name }) : el('small', { class: 'who', text: o.sub || '' }),
+    // (the title in its own dressing - 61-titles: titleTag; the ranked streak's flame beside the name - 경제 v5)
+    el('b', { class: 'nm' }, [document.createTextNode(o.name), o.fire >= 2 ? fireTag(o.fire) : null]), ttl ? el('small', { class: 'who ttl' }, titleTag(ttl)) : el('small', { class: 'who', text: o.sub || '' }),
     el('span', { class: 'em' }, el('b', { text: t.name })),
-    o.bar === false ? null : el('span', { class: 'bar' }, [el('small', { text: t.next ? `${t.next}까지 ${t.need}` : '최고 등급' }), el('i', { style: `--p:${(t.part * 100).toFixed(1)}%` })]),
+    o.bar === false ? null : el('span', { class: 'bar' }, [el('small', { text: t.dnext ? `${t.dnext}까지 ${t.dneed}` : '최고 등급' }), el('i', { style: `--p:${(t.dpart * 100).toFixed(1)}%` })]),
     el('span', { class: 'st' }, o.stats.map(([k, v]) => el('span', null, [el('b', { text: String(v) }), document.createTextNode(k)])))]);
 }
 /* The glass case (owner 11-21, everyone's): the card held in a thick, angular block of clear acrylic - a front and a back
@@ -209,29 +217,6 @@ function glassCase(card, cw, eye) {
   if (!eye) { let n = 0; const go = () => { if (g.isConnected) glass3d.still(g); else if (++n < 30) requestAnimationFrame(go); }; requestAnimationFrame(go); }
   return g;
 }
-// a title open to this device's player: one without a need, or with its record met (content/50-cards.js need)
-function titleOpen(q) {
-  const n = q.need; if (!n) return true;
-  const r = rec[prefs.names[0]] || {}, games = (r.w || 0) + (r.l || 0);
-  return (n.w == null || (r.w || 0) >= n.w) && (n.best == null || (r.best || 0) >= n.best) && (n.games == null || games >= n.games);
-}
-/* 선수증 꾸미기 (owner 11-21): the card as it looks now, then its face and its title to choose - each choice shows at once
-   on the card above, and is worn from the next game (the other player sees it on the match's opening: ranked.gear) */
-function sheetCard() {
-  const t = myTier(), r = rec[prefs.names[0]] || {}, games = (r.w || 0) + (r.l || 0);
-  const view = el('div', { class: 'pc-view' }), paint = () => {
-    view.replaceChildren(playerCard({ dama: t.dama, name: prefs.names[0], sub: '칭호를 골라 보세요', av: $('#dkMe .av').textContent || '1', bg: prefs.card.bg, title: prefs.card.title,
-      stats: [['판', games], ['승률', games ? `${Math.round(100 * (r.w || 0) / games)}%` : '-'], ['연승', r.streak || 0]] }));
-    for (const b of document.querySelectorAll('#sheetBody .pc-bg')) b.setAttribute('aria-pressed', String(b.dataset.id === prefs.card.bg));
-    for (const b of document.querySelectorAll('#sheetBody .pc-ttl')) b.setAttribute('aria-pressed', String(b.dataset.id === prefs.card.title));
-  };
-  const pick = (k, id) => { SND.tap(); prefs.card[k] = id; savePrefs(); paint(); if (st.screen === 'home') paintHome(); };
-  const bgs = el('div', { class: 'pc-bgs' }, CARD_BGS.map(q => el('button', { class: `pc-bg mn-pc t-${t.id}` + (q.id === 'tier' ? '' : ` bg-${q.id}`), 'data-id': q.id, 'aria-pressed': 'false', onclick: () => pick('bg', q.id) }, [el('span', { class: 'mn-face' }), el('b', { text: q.name })])));
-  const ttls = el('div', { class: 'pc-ttls' }, TITLES.map(q => { const open = titleOpen(q);
-    return el('button', { class: 'pc-ttl' + (open ? '' : ' locked'), 'data-id': q.id, 'aria-pressed': 'false', disabled: open ? null : '', onclick: open ? () => pick('title', q.id) : null }, [el('b', { text: q.name }), open ? null : el('small', { text: q.need.w ? `${q.need.w}승` : q.need.best ? `${q.need.best}연승` : `${q.need.games}판` })]); }));
-  openSheet('선수증 꾸미기', [el('div', { class: 'pc-edit' }, [view, el('div', { class: 'pc-opts' }, [el('h3', { text: '배경' }), bgs, el('h3', { text: '칭호' }), ttls, note('상대에게도 다음 경기부터 이렇게 보입니다. 도전과제로 여는 칭호와 배경은 곧 나옵니다.')])])]);
-  paint();
-}
 function menuPaint() {
   // the cloth on the desk, and the layer for the row over the plane (made once)
   if (!$('#dkFelt')) $('#desk').appendChild(el('div', { class: 'dk-felt', id: 'dkFelt', 'aria-hidden': 'true' }));
@@ -253,14 +238,14 @@ function menuPaint() {
      is drawn in 3D, the most of what a return to the menu cost (CPU ×4: 350 ms, the plan of 11-20). What a card shows
      is its strip and whether it is 준비 중; the 선수증 its player's numbers - the key below. The cards' taps do the same
      whichever row holds them. */
-  const pcO = { dama: myTier().dama, name: prefs.names[0], sub: net.on ? (net.me && net.me.joined ? '회원' : '게스트 · 가입하기') : '오프라인', av: $('#dkMe .av').textContent || '1',
+  const pcO = { dama: myTier().dama, fire: net.me ? net.me.streak || 0 : 0, name: prefs.names[0], sub: net.on ? (net.me && net.me.joined ? '회원' : '게스트 · 가입하기') : '오프라인', av: $('#dkMe .av').textContent || '1',
     bg: prefs.card.bg, title: prefs.card.title, stats: [['판', games], ['승률', games ? `${Math.round(100 * (r.w || 0) / games)}%` : '-'], ['연승', r.streak || 0]] };
   const soonOf = c => typeof c.soon === 'function' ? c.soon() : !!c.soon;
   const key = JSON.stringify([pcO, MENU_CARDS.map(c => [soonOf(c), c.strip()])]);
   const old = layer.firstChild; if (old) menuScroll = old.scrollLeft;
   if (old && old._key === key) { streakPaint(); menuFit(); menuBack(old); requestAnimationFrame(() => { menuFit(); menuBack(old); menuFx.run(); }); return; }
-  // my 선수증 (tapped: 선수증 꾸미기 - its face and title, sheetCard)
-  const pc = playerCard(Object.assign({ tap: go(sheetCard) }, pcO)); pc.classList.add('me');   // (its badge burns while the days run on: 58-streak.js)
+  // my 선수증 (tapped: 선수증 꾸미기 - 60-card-edit.js)
+  const pc = playerCard(Object.assign({ tap: go(() => deskGo('card')) }, pcO)); pc.classList.add('me');   // (선수증 꾸미기, its own place since 12-04: 60-card-edit.js)   // (its badge burns while the days run on: 58-streak.js)
   // (each card alive, calmly - owner 11-16: the light crossing it now and then, each on its own beat (--i), (the icon
   // still since 11-18), (11-17 night) a soft light and shade flowing inside it, and (11-19) its small signs drifting on the
   // diagonal in place of the dots (32-desk.js symLayer); only a card in sight moves - 'mn-live' below -

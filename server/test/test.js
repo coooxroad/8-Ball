@@ -23,6 +23,8 @@ const sqlOf = () => {
 };
 const vault = env => { const { sql, tx } = sqlOf(); return new VaultCore(sql, env || {}, tx); };
 let n = 0; const req = () => 'test-req-' + (++n).toString().padStart(4, '0');
+// coins an account was paid by its games and prizes, without what 도전과제 and 퀘스트 paid besides (경제 v5 - core.js goalsCheck)
+const mc = v => v.me().coin - v.sql.exec(`SELECT COALESCE(SUM(coin), 0) AS c FROM ledger WHERE what LIKE '도전과제%' OR what LIKE '퀘스트%' OR what LIKE 'division%'`).toArray()[0].c;
 
 // accounts
 { const v = vault(); ok(v.init('h1'), 'init'); ok(!v.init('h2'), 'init twice'); ok(v.authed('h1') && !v.authed('h2'), 'auth'); ok(v.me().dama === E.ECONOMY.DAMA_START, 'dama start'); }
@@ -162,8 +164,11 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
 {
   const v = vault({ CHECK_MATCHES: 'false' }); v.init('h'); let total = 0;
   for (let i = 0; i < 20; i++) total += v.match({ req: req(), kind: 'friend', log: uncheckedLog(i) }).paid || 0;
-  ok(total === E.ECONOMY.UNCHECKED_DAILY, `unchecked matches stop at the daily allowance (${total})`);
-  ok(v.match({ req: req(), kind: 'friend', log: uncheckedLog(21, [50, 40]) }).paid === 0, 'more carom points than shots pays nothing');
+  ok(total === E.ECONOMY.DAILY.friend, `one device's games stop at their daily allowance (${total})`);
+  // (경제 v5: the computer pays by won or lost, at most its own allowance a day)
+  const w = vault({ CHECK_MATCHES: 'false' }); w.init('h'); let t2 = 0;
+  for (let i = 0; i < 30; i++) t2 += w.match({ req: req(), kind: 'cpu', log: uncheckedLog(300 + i) }).paid || 0;
+  ok(t2 === E.ECONOMY.DAILY.cpu, `the computer's games stop at their daily allowance (${t2})`);
   ok(!v.match({ req: req(), kind: 'ranked', log: { mode: 'four' } }).ok, 'ranked is not paid from the device');
   console.log('unchecked matches: checked');
 }
@@ -173,7 +178,7 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
   const [e] = E.damaAfter(1500, 1800, true, 50, 50); ok(e - 1500 > c - 1500, 'rating: beating someone higher earns more');
   const [f] = E.damaAfter(1500, 1500, true, 50, 350); ok(f - 1500 < c - 1500, 'rating: a win over someone unknown counts for less');
   const [, g] = E.damaAfter(500, 110, false); ok(g >= E.ECONOMY.DAMA_FLOOR, 'rating: nobody below the floor');
-  ok(E.rdNow(50, 365) > 200 && E.rdNow(50, 0) === 50 && E.rdNow(340, 9999) === E.ECONOMY.RD_MAX, 'rating: less sure after a long time away'); ok(E.tourPayout(1000) === 1800, 'tour: the pot less 10%'); }
+  ok(E.rdNow(E.ECONOMY.RD_MIN, 365) > 200 && E.rdNow(E.ECONOMY.RD_MIN, 0) === E.ECONOMY.RD_MIN && E.rdNow(340, 9999) === E.ECONOMY.RD_MAX, 'rating: less sure after a long time away'); ok(E.tourPayout(1000) === 1800, 'tour: the pot less 10%'); }
 // the free plan's way: a new account's first matches are queued, checked a slice at a time and paid at the end; a doctored
 // one is turned down, and after that every match of the account is checked
 {
@@ -186,7 +191,7 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
     ok(r1.pending && r2.pending && v.me().coin === 0 && v.me().checking === 2, 'queued, nothing paid yet');
     let n = 0; while (v.work(150) && n < 100000) { n++; if (n % 40 === 0) v.job = null; }      // (now and then forgetting the replay in hand, as a restart would)
     const want = E.matchCoins('cpu', 'eight', good.points, good.winner === 0);
-    ok(v.me().coin === want && v.me().checking === 0, `paid after checking in ${n} slices: ${v.me().coin} (want ${want})`);
+    ok(mc(v) === want && v.me().checking === 0, `paid after checking in ${n} slices: ${mc(v)} (want ${want})`);
     ok(!!v.get('caught'), 'the doctored match marks the account');
     for (let k = 0; k < 6; k++) v.match({ req: req(), kind: 'cpu', log: uncheckedLog(k) });
     ok(v.me().checking === 6, 'a caught account has every match checked');
@@ -225,7 +230,7 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
   const good = record('four', { target: 3, targets: [3, 3], tens: true });
   v.set('caught', 1); v.match({ req: req(), kind: 'cpu', log: good });
   let steps = 0; while (v.work(150) && steps++ < 100000) {}
-  ok(!v.me().checking && v.me().coin === E.matchCoins('cpu', 'four', good.points, good.winner === 0), 'corrupt rows rejected, next valid match paid');
+  ok(!v.me().checking && mc(v) === E.matchCoins('cpu', 'four', good.points, good.winner === 0), 'corrupt rows rejected, next valid match paid');
   ok(v.sql.exec("SELECT * FROM matches WHERE status = 'rejected'").toArray().length === 2, 'corrupt rows retired');
   const retry = vault({ CHECK_MATCHES: 'slices' }); retry.init('h');
   retry.match({ req: req(), kind: 'friend', log: good });
@@ -233,7 +238,7 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
   let threw = false; try { retry.work(Infinity); } catch (e) { threw = true; }
   ok(threw && retry.me().coin === 0 && retry.me().checking === 1, 'alarm payout failure leaves match queued and wallet unchanged');
   retry.pay = pay; retry.work(Infinity); retry.work(Infinity);
-  ok(retry.me().checking === 0 && retry.me().coin === E.matchCoins('friend', 'four', good.points, good.winner === 0), 'alarm retry pays once');
+  ok(retry.me().checking === 0 && mc(retry) === E.matchCoins('friend', 'four', good.points, good.winner === 0), 'alarm retry pays once');
   const clone = structuredClone(good); clone.points = [99, 99]; clone.winner = 1 - good.winner; clone.extra = 'ignored';
   clone.shots[0].s.balls[0][5] = [0, 0, 1, 0];
   ok(matchKey(clone) === matchKey(good), 'presentation fields and claimed outcome cannot change match identity');
@@ -396,7 +401,7 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
     const pay = R.payouts(); ok(pay.length === 2 && pay[G.winner].body.won && pay[G.winner].body.coins === res.coins[G.winner], `ranked ${mode}: both vaults are told`);
     const v = vault(); v.init('h'); const before = v.me().dama;
     v.ranked(pay[0].body); v.ranked(pay[0].body);
-    ok(v.me().dama === before + pay[0].body.dama && v.me().coin === pay[0].body.coins, `ranked ${mode}: a vault takes a room's result once`);
+    ok(v.me().dama === before + pay[0].body.dama && mc(v) === pay[0].body.coins, `ranked ${mode}: a vault takes a room's result once (${mc(v)} ${pay[0].body.coins})`);
     // (owner 11-25, fair play: each person's ranked game kept with their account - their shots, how each was aimed)
     { const rec = pay[0].body.rec, mine = G.msgs.filter(x => x.m.t === 'shot' && x.seat === 0).length, g0 = v.adminGames({}), one = v.adminGames({ room: pay[0].body.room });
       ok(rec && rec.seat === 0 && rec.shots.length === mine && rec.bh.length === mine && rec.dd && rec.dd[0] === pay[0].body.dama && rec.oppPerson === true, `ranked ${mode}: the record has the seat's own shots (${rec && rec.shots.length}/${mine}) and both rating changes`);
@@ -430,7 +435,9 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
     let left = 0; while (R.work(150) && left < 100000) left++;
     const res = R.get('result'), { R: R0 } = roomOf(mode, seed, first); for (const x of G.msgs) R0.message(x.seat, x.m); R0.message(0, { t: 'end' }); R0.message(1, { t: 'end' });
     let all = 0; while (R0.work(150) && all < 100000) all++; const res0 = R0.get('result');
-    ok(res && res.winner === G.winner && JSON.stringify(res) === JSON.stringify(res0), `ranked ${mode}, replayed during play: the same result as replayed at the end (${res && res.why})`);
+    // (the jackpot is rolled at the end, by chance - economy.js jackpotOf: compared without it)
+    const nojack = r => JSON.stringify(Object.assign({}, r, { coins: null, pay: (r.pay || []).map(p => p && { base: p.base, tier: p.tier, streak: p.streak }) }));
+    ok(res && res.winner === G.winner && nojack(res) === nojack(res0), `ranked ${mode}, replayed during play: the same result as replayed at the end (${res && res.why})`);
     ok(left <= 2 && all > left && during > 0, `ranked ${mode}, replayed during play: little left at the end (${left} slices, against ${all})`);
     if (G.msgs.length > 2) {
       const { R: R2 } = roomOf(mode, seed, first), j = G.msgs.findIndex((x, i) => i > 0 && x.seat === 1);
@@ -608,10 +615,10 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
 // signing up, the nickname, the tutorial's prize, the progress kept for other devices
 { const v = vault(); v.init('h'); const c0 = v.me().coin, d0 = v.me().dia;
   const j1 = v.joinPrize(), j2 = v.joinPrize();
-  ok(j1.paid && j1.paid.coin === 1000 && j1.paid.dia === 10 && j2.paid === null && v.me().coin === c0 + 1000 && v.me().dia === d0 + 10 && v.me().joined, 'signup: its prize once');
+  const P = E.ECONOMY.SIGNUP_PRIZE; ok(j1.paid && j1.paid.coin === P.coin && j1.paid.dia === P.dia && j2.paid === null && v.me().coin === c0 + P.coin && v.me().dia === d0 + P.dia && v.me().joined, 'signup: its prize once');
   ok(!v.nick({ nick: 'a' }).ok && !v.nick({ nick: '열한글자넘는긴닉네임이다' }).ok && v.nick({ nick: '  당구   왕 ' }).ok && v.me().nick === '당구 왕', 'signup: a nickname of 2 to 10 characters, spaces closed up');
   const t1 = v.tutorial({ req: req() }), t2 = v.tutorial({ req: req() });
-  ok(t1.paid === 500 && t1.item.id === 'maple' && v.owns('cue', 'maple') && t2.paid === 0 && v.me().tut, 'tutorial: its prize once (the maple cue)');
+  ok(t1.paid === E.ECONOMY.TUTORIAL_PRIZE.coin && t1.item.id === 'maple' && v.owns('cue', 'maple') && t2.paid === 0 && v.me().tut, 'tutorial: its prize once (the maple cue)');
   ok(v.save({ data: { a: 1 } }).ok && v.me().save.a === 1 && !v.save({ data: { x: 'y'.repeat(17000) } }).ok, 'save: kept, not too big'); }
 { const v = vault(); v.init('h'); const r = v.lessons({ req: req(), vol: 'eight', proofs: {} });
   ok(!r.ok && v.me().coin === 0 && !v.owns('cue', 'breaker'), `lessons: nothing without every lesson done (${r.why})`);
@@ -625,7 +632,7 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
   const bad = JSON.parse(JSON.stringify(proofs)); bad[ids[0]].shot.aim += 0.3;
   ok(!v.lessons({ req: req(), vol: 'eight', proofs: bad }).ok && !v.owns('cue', 'breaker'), 'lessons: a shot that does not do it pays nothing');
   const q = req(), r1 = v.lessons({ req: q, vol: 'eight', proofs }), r2 = v.lessons({ req: req(), vol: 'eight', proofs });
-  ok(r1.ok && r1.paid === E.ECONOMY.LESSON_PRIZE.eight.coin && v.owns('cue', 'breaker') && v.me().prizes.includes('eight') && r2.ok && r2.paid === 0 && v.me().coin === E.ECONOMY.LESSON_PRIZE.eight.coin,
+  ok(r1.ok && r1.paid === E.ECONOMY.LESSON_PRIZE.eight.coin && v.owns('cue', 'breaker') && v.me().prizes.includes('eight') && r2.ok && r2.paid === 0 && mc(v) === E.ECONOMY.LESSON_PRIZE.eight.coin,
     `lessons: every lesson done pays once, with the break cue (${r1.why || ''})`);
   console.log(`lessons: checked (${ids.length} for 8볼)`); }
 // invites: a code, the friend joins, both get the same room; a stranger cannot take a taken code
@@ -972,6 +979,60 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
   // a new nickname keeps its tag when it can
   const k1 = H.claim({ acct: A, nick: '철수', tag: la.me.tag }), k2 = H.claim({ acct: A, nick: '철수2', tag: la.me.tag }); ok(k1.tag === la.me.tag && k2.tag === la.me.tag && !H.find({ nick: '철수', tag: la.me.tag }).ok && H.find({ nick: '철수2', tag: la.me.tag }).acct === A, 'friends: a new nickname keeps the tag');
   console.log('friends: checked');
+}
+// 경제 v5 (owner 12-04): the ranked pay's steps, divisions, the streak, 큐 강화, 도전과제 and 퀘스트, the new unit
+{
+  const X = E.ECONOMY;
+  const p = E.rankedCoins([5, 0], true, { dama: 1150, streak: 0, jack: 1 }), q = E.rankedCoins([0, 5], false, { dama: 1150 });
+  ok(p.base === 300 && p.tier === 60 && p.total === 360 && q.base === 25 && q.total === 30, `v5: a ranked game's pay by the share of the points and the tier (${p.total}, ${q.total})`);
+  const s5 = E.rankedCoins([5, 5], true, { dama: 500, streak: 5, jack: 5 });
+  ok(s5.sb === X.STREAK_MAX && s5.jm === 5 && s5.total === (s5.base + s5.tier + s5.streak) * 5, `v5: the streak at most +50% and the jackpot times all of it (${JSON.stringify(s5)})`);
+  ok(E.rankedCoins([3, 3], true, { streak: 0 }).streak === 0 && E.rankedCoins([3, 3], true, { streak: 1 }).sb === 0.1, 'v5: the streak from the second win in a row');
+  let jk = 0; const rnd = E.seededRandom(7); for (let i = 0; i < 20000; i++) if (E.jackpotOf(rnd()) > 1) jk++;
+  ok(Math.abs(jk / 20000 - 0.123) < 0.01, `v5: the jackpot's chances as shown (${(jk / 200).toFixed(1)}%)`);
+  ok(E.divisionOf(599).d === 0 && E.divisionOf(600).d === 1 && E.divisionOf(799).d === 2 && E.divisionOf(1100).d === 0 && E.divisionOf(1399).d === 2 && E.divisionOf(2400).d === null, 'v5: divisions III · II · I, 브론즈 from 600 and 700, 프로 not divided');
+  // a vault: the streak, a division's first prize, the counters and the titles they open
+  const v = vault(); v.init('h');
+  const room = i => (i.toString(16).padStart(2, '0')).repeat(16);
+  v.ranked({ room: room(1), mode: 'four', won: true, coins: 300, dama: 110, points: [5, 0], kinds: { three: 2 }, behind: 4 });
+  const m1 = v.me();
+  ok(m1.streak === 1 && m1.counts.rwins === 1 && m1.counts.shutout === 1 && m1.counts.three === 2 && m1.counts.comeback === 1 && m1.counts['rw:four'] === 1, `v5: a ranked win counted ${JSON.stringify(m1.counts)}`);
+  ok(m1.owned.title.includes('rookie') && m1.owned.title.includes('first-win') && m1.achNew.length === 2 && v.get('div:0:1'), 'v5: the first game and win open their titles; 브론즈 II reached pays once');
+  const divs = () => v.sql.exec(`SELECT COALESCE(SUM(coin), 0) AS c FROM ledger WHERE what LIKE 'division%'`).toArray()[0].c;
+  ok(mc(v) === 300 && divs() === X.DIV_PRIZE, `v5: the division's first prize (${divs()})`);
+  v.ranked({ room: room(2), mode: 'four', won: false, coins: 30, dama: -30 }); v.ranked({ room: room(3), mode: 'four', won: true, coins: 300, dama: 25 });
+  ok(v.me().streak === 1 && !v.get('div:0:2') && mc(v) === 630 && divs() === X.DIV_PRIZE, 'v5: a loss puts the streak out; II again pays nothing more');
+  // the quests: done by the counters since they were given, taken once, all three's more
+  const qd = v.me().quests.day; ok(qd.list.length === 3 && v.me().quests.week.list.length === 3, 'v5: three quests a day and a week');
+  const x0 = qd.list[0]; v.bump({ [x0.n]: x0.need });
+  const c1 = v.me().coin, k1 = v.claim({ req: req(), per: 'day', id: x0.id }), k2 = v.claim({ req: req(), per: 'day', id: x0.id });
+  ok(k1.ok && k1.paid > 0 && v.me().coin === c1 + k1.paid && k2.ok && k2.paid === 0, 'v5: a quest done pays once');
+  const x1 = v.me().quests.day.list[1]; ok(!v.claim({ req: req(), per: 'day', id: x1.id }).ok || x1.have >= x1.need, 'v5: a quest not done pays nothing');
+  const sw = v.swap({ req: req(), id: v.me().quests.day.list.find(x => !x.have).id }); ok(sw.ok && v.me().quests.day.swap && !v.swap({ req: req(), id: v.me().quests.day.list.find(x => !x.have).id }).ok, 'v5: one swap a day');
+  for (const x of v.me().quests.day.list) { v.bump({ [x.n]: x.need }); v.claim({ req: req(), per: 'day', id: x.id }); }
+  ok(v.me().quests.day.all, 'v5: all three of the day give their own reward');
+  // 큐 강화
+  const cue = E.CUES.find(c => c.rarity === 2); v.give('cue', cue.id); v.pay('test', 100000, 0);
+  const c2 = v.me().coin, u1 = v.upgrade({ req: req(), id: cue.id, k: 1 });
+  ok(u1.ok && u1.up[1] === 1 && v.me().coin === c2 - E.upCost(2, 0) && v.me().ups[cue.id][1] === 1, `v5: one step of 큐 강화 at its price (${u1.cost})`);
+  ok(!v.upgrade({ req: req(), id: E.CUES.find(c => c.rarity === 4 && !v.owns('cue', c.id)).id, k: 0 }).ok, 'v5: only a cue the account owns');
+  const full = E.CUES.find(c => c.stat && c.stat.spin >= E.STAT_MAX - 1 && c.rarity > 0);
+  if (full) { v.give('cue', full.id); const u = E.upRoom(full, [0, 0, 0], 1); ok(!u || v.upgrade({ req: req(), id: full.id, k: 1 }).ok, 'v5: a stat at its cap takes no more'); }
+  for (let i = 0; i < 4; i++) v.upgrade({ req: req(), id: cue.id, k: 0 });
+  ok(!v.upgrade({ req: req(), id: cue.id, k: 2 }).ok && v.upOf(cue.id).reduce((a, b) => a + b) === X.UP_MAX, 'v5: at most +5');
+  const c3 = v.me().coin, rg = v.regroup({ req: req(), id: cue.id, up: [1, 2, 2] }); ok(rg.ok && v.me().coin === c3 - X.UP_REDO && v.upOf(cue.id).join() === '1,2,2', 'v5: the points put elsewhere for a price');
+  ok(!v.regroup({ req: req(), id: cue.id, up: [5, 1, 0] }).ok, 'v5: no more points than there are');
+  // the family the card shows; a title worn before; titles and achievement faces are not sold
+  ok(v.show({ fam: 'pocket' }).ok && v.me().show === 'pocket' && !v.show({ fam: 'x' }).ok, 'v5: the family the card shows');
+  ok(!v.buy({ req: req(), kind: 'title', id: 'pro' }).ok && !v.buy({ req: req(), kind: 'card', id: 'goldleaf' }).ok && v.buy({ req: req(), kind: 'card', id: 'cherry' }).ok, 'v5: titles and faces a 도전과제 opens are not sold, the shop\'s are');
+  const old = vault(); old.init('o'); old.set('econ', 0); old.pay('test', 1001, 0); old.set('since', 1700000000000);
+  old.sql.exec(`INSERT INTO matches (at, kind, mode, log, paid, checked, status) VALUES (?, 'ranked', 'eight', NULL, 100, 1, 'won')`, Date.now());
+  const om = old.me(); ok(om.coin === 301 + 200 && old.get('econ') === X.ECON_V && om.counts.rwins === 1 && om.owned.title.includes('first-win') && !om.achNew.length, `v5: an old account's coins in the new unit, its past counted, quietly (${om.coin})`);
+  ok(old.legacy({ id: 'calm' }).ok && old.owns('title', 'calm') && !old.legacy({ id: 'spin' }).ok, 'v5: one title worn before is kept');
+  // the replay counts the shots' kinds
+  const lg = record('eight', {}); const out = playMatch(lg);
+  ok(out.ok && Array.isArray(out.kinds) && Array.isArray(out.behind), `v5: the replay's shot kinds ${JSON.stringify(out.kinds)}`);
+  console.log('경제 v5: checked');
 }
 console.log(failed ? `${failed} server check(s) failed` : 'server checks passed');
 process.exit(failed ? 1 : 0);

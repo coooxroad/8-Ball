@@ -4,6 +4,12 @@
    POST /v1/account                 -> { id, key }   a new account; the app keeps both (key is shown once, kept only hashed)
    GET  /v1/me                      -> { coin, dia, dama, owned, solved } (and now: the server's time)
    POST /v1/buy     { req, kind, id }                 buy an item from content/ at its rarity's price
+   POST /v1/upgrade { req, id, k }                    큐 강화: one step more in stat k (0 power, 1 spin, 2 guide)
+   POST /v1/regroup { req, id, up }                   큐 강화: the points put elsewhere ([power, spin, guide])
+   POST /v1/show    { fam }                           the family the card shows (carom, pocket, snooker; null the highest)
+   POST /v1/legacy  { id }                            a title worn before 12-04, kept
+   POST /v1/quest/claim { req, per, id }              a quest's reward ('day' | 'week')
+   POST /v1/quest/swap  { req, id }                   one of today's quests swapped (once a day)
    POST /v1/puzzle  { req, id, shot, shots }          a puzzle solved: checked (shots: a two-turn puzzle's both), paid once
    POST /v1/pzhelp  { id, level, after }             a puzzle's answer for a hint (level 1) or to show (2): { sol } (not in the app)
    POST /v1/pztry   { req, id, res, shots }           a counted puzzle attempt: the account's puzzle rating (core.js puzzleTry)

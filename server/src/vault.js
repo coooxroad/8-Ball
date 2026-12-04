@@ -64,6 +64,13 @@ export class Vault extends DurableObject {
     // (from here on nothing waits, so each request runs whole before the next one starts)
     if (path === '/v1/me') { const me = this.core.me(); if (me.checking) await this.wake(); this.listed(); return json({ ok: true, me, now: Date.now() }); }   // (now: the client counts its days by this clock - web/app/58-streak.js)
     if (path === '/v1/buy') return json(this.core.buy(body));
+    // (경제 v5, owner 12-04: 큐 강화, the family the card shows, a title worn before, the quests - core.js)
+    if (path === '/v1/upgrade') return json(this.core.upgrade(body));
+    if (path === '/v1/regroup') return json(this.core.regroup(body));
+    if (path === '/v1/show') return json(this.core.show(body));
+    if (path === '/v1/legacy') return json(this.core.legacy(body));
+    if (path === '/v1/quest/claim') return json(this.core.claim(body));
+    if (path === '/v1/quest/swap') return json(this.core.swap(body));
     // waiting for a ranked game: the front door asks who this is, then goes to the lobby
     if (path === '/v1/ticket') {
       /* (and what they have on - only a look: the other player sees it. Any real item is passed on, bought or not, so a
@@ -77,6 +84,12 @@ export class Vault extends DurableObject {
       const p = f && me.promo[f], dama = f ? (p ? Math.max(me.damas[f], E.ECONOMY.TIER_AT[p.to]) : me.damas[f]) : me.dama;
       // (fair play's sanction ①: no ranked matchmaking till then - the front door refuses the queue, core.js adminSanction)
       const ban = this.core.sanctioned('ban') ? this.core.get('ban').until : null;
+      // (경제 v5: the cue's 큐 강화 - its points, only on a cue the account owns: the room's check of how hard it strikes,
+      // check.js vMax; the ranked streak - the room's pay, economy.js rankedCoins - and its flame on the card, seen by both)
+      if (gear.cue && this.core.owns('cue', gear.cue)) { const up = this.core.upOf(gear.cue); if (up.some(Boolean)) gear.up = up; }
+      const fire = this.core.get('streak', 0); if (fire) gear.fire = fire;
+      // (and the family the card shows - 선수증 공 고르기: the other player sees that tier on the opening's card)
+      if (me.show && me.damas[me.show] != null) { gear.fam = me.show; gear.shown = me.damas[me.show]; }
       return json({ ok: true, dama, rd: f ? me.rds[f] : me.rd, gear, nick: me.joined ? me.nick : null, debug: me.debug, ban });
     }
     if (path === '/v1/puzzle') return json(this.core.puzzle(body));

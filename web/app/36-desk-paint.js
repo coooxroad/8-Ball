@@ -65,7 +65,7 @@ function boardSides() {
     ly.forEach((o, j) => o.style.setProperty('--k', (1 - (1 - k) * (SIDE_STEPS - j) / SIDE_STEPS).toFixed(5)));   // (j 0: the foot)
   }
 }
-const DESK_PLACES = { play: deskPlay, train: deskTrain, gear: deskGear, shop: deskShop, friends: deskFriends };   // (friends: 58-friends.js, from the top bar)
+const DESK_PLACES = { play: deskPlay, train: deskTrain, gear: deskGear, shop: deskShop, friends: deskFriends, card: deskCard };   // (friends: 58-friends.js, from the top bar; card: 선수증 꾸미기, 60-card-edit.js, from the menu's 선수증)
 // is the live table showing through the desk now? (when it is not, the table behind plays nothing - 90-loop.js)
 const deskTableShown = () => $('#dkStage').dataset.win === '1';
 /* the window's light over the desk: four soft beams from the upper right falling to the lower left (each: from the right
@@ -155,6 +155,10 @@ function deskPaint() {
      away (and kept as they were - the next place fills them again), no table in the tray */
   const menu = menuNow();
   $('#desk').classList.toggle('menu', menu); app.classList.toggle('mnon', menu);   // (mnon: the card layer over the desk shows - 37-desk-menu.js)
+  $('#desk').classList.toggle('pl-card', !menu && deskTab === 'card');            // (선수증 꾸미기: the big card where the rail is - 89-v5.css)
+  // (경제 v5's news: a 도전과제 met told; a title worn before kept - 60-card-edit.js; the quests' strip - 61-quests.js)
+  if (st.screen === 'home') { achNews.tell(); legacyTitle(); }
+  questStrip.paint(menu);
   const d = { rail: $('#dkRail'), head: $('#dkHead'), stage: $('#dkStage'), foot: $('#dkFoot'), slate: $('#dkSlate') };
   const top = (d.slate.querySelector('.dk-body') || d.slate).scrollTop;
   // (every place starts from a clean desk - the card menu too: 랭킹전's or 친구와 플레이's boards stayed over the cards, owner 11-15;

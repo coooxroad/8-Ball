@@ -201,7 +201,7 @@ function createPhysics(cfg) {
       for (let k = 0; k < sh.holes.length; k++) {
         const h = sh.holes[k], dx = b.x - h.x, dy = b.y - h.y;
         if (dx * dx + dy * dy < h.sink * h.sink || (h.cut && dx * dx + dy * dy < h.r * h.r && !inShape(sh, b.x, b.y))) {
-          b.on = false; w.ev.pocketed.push({ id: b.id, pocket: 6 + k });
+          b.on = false; w.ev.pocketed.push(bankOf(w, b, { id: b.id, pocket: 6 + k }));
           if (w.snd) w.snd.push({ t: 'pocket', id: b.id, pocket: 6 + k, x: b.x, y: b.y, vx: b.vx, vy: b.vy });
           b.vx = b.vy = b.wx = b.wy = b.wz = 0; break;
         }
@@ -483,9 +483,15 @@ function createPhysics(cfg) {
     if (b.id === w.cue && !w.ev.at) w.ev.at = [b.x, b.y, b.z, -2];
     if (w.snd && -vn > 0.08) w.snd.push({ t: 'rail', v: -vn, x: b.x, y: b.y, id: b.id });
   }
+  // a ball potted after it met a cushion more than half a metre from where it went down: a bank (rail: 1 - counted for
+  // 도전과제 and 퀘스트, content/60-goals.js; a ball rattling in the jaws is not one)
+  function bankOf(w, b, e) { const r = w.ev.railAt && w.ev.railAt[b.id]; if (r && Math.hypot(b.x - r[0], b.y - r[1]) > 0.5) e.rail = 1; return e; }
   function noteRail(w, b, vn) {
     if (w.ev.firstHit != null) w.ev.rail = true;
     if (w.ev.railed.indexOf(b.id) < 0) w.ev.railed.push(b.id);
+    // (where an object ball last met a cushion, struck firmly - for a bank shot, potted well away from it: pocketed's rail.
+    // Only noted here, never read by the physics)
+    if (b.id !== w.cue && -vn > 0.15) (w.ev.railAt || (w.ev.railAt = {}))[b.id] = [b.x, b.y];
     if (b.id === w.cue && w.ev.hits.length < 2 && -vn > 0.05) w.ev.cushions++;
     if (b.id === w.cue && -vn > 0.05 && w.ev.seq.length < 10) w.ev.seq.push(Math.abs(b.x) > HL - 2 * R ? 'S' : 'L');
     if (b.id === w.cue && w.ev.firstHit == null && -vn > 0.05) w.ev.pre++;
@@ -725,7 +731,7 @@ function createPhysics(cfg) {
         }
         if (pk >= 0) {
           b.on = false;
-          w.ev.pocketed.push({ id: b.id, pocket: pk });
+          w.ev.pocketed.push(bankOf(w, b, { id: b.id, pocket: pk }));
           if (w.snd) w.snd.push({ t: 'pocket', id: b.id, pocket: pk, x: b.x, y: b.y, vx: b.vx, vy: b.vy });
           b.vx = b.vy = b.wx = b.wy = b.wz = 0;
         }

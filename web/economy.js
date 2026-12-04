@@ -24,28 +24,55 @@ const ECONOMY = {
   PER_POINT: { four: 100, eight: 60, three: 150, nine: 60, snooker: 8 },
   RANKED_WIN: 2, RANKED_LOSS: 0.5, FRIEND: 0.25, CPU: 0.25,
   TOUR_CUT: 0.1,
-  PUZZLE: 150,
+  PUZZLE: 50,
   PUZZLE_CHALLENGE_DIA: 10,   // a puzzle stage's 챌린지 (every tenth: puzzles.js challenge), solved the first time - diamonds besides PUZZLE's coins (owner 11-16; the amount mine: as signing up's)
   // until the server plays every match again to check it (paid plan), matches it cannot check pay at most this a day
   UNCHECKED_DAILY: 3000, CHECK_SHARE: 1, CHECK_OVER: 600, CHECK_FIRST: 3,   // (CHECK_SHARE 1: every match - the paid plan, owner 11-16; it was 0.25 on the free one)
   // price by rarity: coins for 일반..전설 (일반 is everyone's from the start), diamonds for 궁극
-  PRICE: [{ coin: 0 }, { coin: 3000 }, { coin: 8000 }, { coin: 20000 }, { coin: 50000 }, { dia: 300 }],
-  DAMA_START: 500, DAMA_FLOOR: 100, RD_START: 350, RD_MIN: 50, RD_MAX: 350, RD_GROW: 15,
+  // (경제 v5, owner 12-04 - claude/cue-economy-v5-update-plan.md: 희귀 1,000 · 에픽 7,500 · 신화 25,000 · 전설 60,000 · 궁극 다이아 600;
+  // till then 3,000 · 8,000 · 20,000 · 50,000 · 300)
+  PRICE: [{ coin: 0 }, { coin: 1000 }, { coin: 7500 }, { coin: 25000 }, { coin: 60000 }, { dia: 600 }],
+  /* RD_MIN (owner 12-04): 90, was 50 - a settled player's even game moved +7, and a tier of 300 took 43 wins; now about
+     +21, a division (100) about five wins net - a game is seen to count */
+  DAMA_START: 500, DAMA_FLOOR: 100, RD_START: 350, RD_MIN: 90, RD_MAX: 350, RD_GROW: 15,
   DAMA_STEP_MAX: 600,
   /* 승급전 (owner 11-16): a ranked win that would carry a family's rating into the next tier stops just under it and opens a
      series - the best of three, played under the next tier's rules; two wins and the tier is reached, two losses and it is
      closed with nothing kept (the next crossing opens a new one). A tier reached is shielded: the next PROMO_SHIELD losses
      that would take the rating under it leave it at the tier's floor instead. PROMO_PRIZE: paid once for each tier of each
      family the first time it is reached, never taken back (what it is: later - nothing yet). */
-  PROMO_WINS: 2, PROMO_SHIELD: 3, PROMO_PRIZE: { coin: 0, dia: 0 },                      // (the most one game can move a rating: a vault refuses more from a room)
+  // (PROMO_PRIZE by the tier reached, 실버 .. 프로 - v5's big lumps, 12-04)
+  PROMO_WINS: 2, PROMO_SHIELD: 3, PROMO_PRIZE: [null, { coin: 2000, dia: 10 }, { coin: 5000, dia: 20 }, { coin: 10000, dia: 30 }, { coin: 20000, dia: 50 }, { coin: 40000, dia: 100 }],   // (the most one game can move a rating: a vault refuses more from a room)
   // the tiers by rating, each from its number up: 브론즈 실버 골드 플래티넘 다이아몬드 프로 (owner: 프로 from 2000; the
   // others a first cut between the start, 500, and that)
   TIER_AT: [0, 800, 1100, 1400, 1700, 2000],
   // every lesson of a game's volume done at its top level: coins and a thing found nowhere else
-  LESSON_PRIZE: { eight: { coin: 3000, kind: 'cue', id: 'breaker' } },
+  LESSON_PRIZE: { eight: { coin: 1000, kind: 'cue', id: 'breaker' } },
   // signing up (a Google account tied to this one for the first time) and the tutorial done: each once per account (owner 11-09)
-  SIGNUP_PRIZE: { coin: 1000, dia: 10 },
-  TUTORIAL_PRIZE: { coin: 500, kind: 'cue', id: 'maple' },
+  SIGNUP_PRIZE: { coin: 300, dia: 10 },
+  TUTORIAL_PRIZE: { coin: 150, kind: 'cue', id: 'maple' },
+  /* 경제 v5 (owner 12-04 - claude/cue-economy-v5-update-plan.md). A ranked game pays from the share of the points this player
+     made (몫: mine / (mine + theirs)), not their count - so a 4구 to 3 and a 9볼 pay alike:
+       won   (WIN + SHARE × 몫) × the tier's TIER_MULT × the streak's × the jackpot's
+       lost  (LOSS + SHARE × 몫) × TIER_MULT
+     the streak (연승 불꽃): from STREAK_FROM ranked wins in a row, +STREAK_STEP each, at most +STREAK_MAX - a loss puts it
+     out (the pay itself is never less); the jackpot (대박): a won ranked game's pay now and then times JACKPOT's (its chance
+     shown in the app - 확률 보기). ECON_V: the coins' unit - an account from before has its coins × CONVERT once (vault). */
+  ECON_V: 5, CONVERT: 0.3,
+  WIN: 150, LOSS: 25, SHARE: 150, TIER_MULT: [1, 1.1, 1.2, 1.3, 1.4, 1.5],
+  STREAK_FROM: 2, STREAK_STEP: 0.1, STREAK_MAX: 0.5,
+  JACKPOT: [[10, 0.003], [5, 0.02], [2, 0.1]],
+  // a game with an invited friend: the ranked sum × INVITE (no streak, no jackpot); one device two players: FRIEND_GAME a game;
+  // the computer: CPU_WIN by the bot's tier when won, CPU_LOSS when lost - each at most its DAILY a day
+  INVITE: 0.25, FRIEND_GAME: 50, CPU_WIN: [50, 64, 78, 92, 106, 120], CPU_LOSS: 15,
+  DAILY: { invite: 1000, friend: 500, cpu: 1000 },
+  // 티어 단계 (owner 11-29, 12-04): III · II · I in each tier, DIV apart (브론즈: from DIV_BRONZE), 프로 not divided; a division
+  // reached the first time pays DIV_PRIZE
+  DIV: 100, DIV_BRONZE: [0, 600, 700], DIV_PRIZE: 500,
+  /* 큐 강화 (owner 12-04): +1 .. +UP_MAX, each a point more in a stat the player picks (power, spin or guide - never past
+     STAT_MAX, content/00-rarity.js); never fails. Its price: UP_COST[the step] × UP_MULT[the cue's rarity]; the points put
+     elsewhere again: UP_REDO. */
+  UP_MAX: 5, UP_COST: [300, 700, 1500, 3000, 6000], UP_MULT: [0.5, 1, 1.5, 2, 2.5, 3], UP_REDO: 500,
 };
 // a ranked game's rules, the same for everyone (the app plays them; the server's room plays them again)
 /* games not open yet (owner 11-20: 스누커 - debug accounts only, a lock and '곧 출시' for the rest): the app locks their
@@ -86,13 +113,50 @@ const inviteRules = (mode, r) => {
   const q = r.real; if (q && typeof q === 'object' && (q.throw === true || q.squirt === true || q.cue === true)) o.real = { throw: q.throw === true, squirt: q.squirt === true, cue: q.cue === true };
   return o;
 };
-const matchCoins = (kind, mode, points, won) => {
-  const per = ECONOMY.PER_POINT[mode] || 0, mine = points[0] * per;
-  if (kind === 'ranked') return Math.round(mine * (won ? ECONOMY.RANKED_WIN : ECONOMY.RANKED_LOSS));
-  if (kind === 'friend') return Math.round((points[0] + points[1]) * per * ECONOMY.FRIEND);
-  if (kind === 'cpu' || kind === 'invite') return Math.round(mine * ECONOMY.CPU);
+/* What a game pays (경제 v5, ECONOMY above). points: [mine, theirs]; won; o: { dama (mine - the tier's multiplier), streak (ranked
+   wins in a row before this one), jack (the jackpot's multiplier, rolled by the server: jackpotOf), bot (the computer's tier,
+   0 .. 5) }. ranked: { base, tier, streak, jack, total } - each step of the sum, as the result counts them up (50-rise.js);
+   the others a number. */
+const shareOf = points => { const a = Math.max(0, (points && points[0]) || 0), b = Math.max(0, (points && points[1]) || 0); return a + b > 0 ? a / (a + b) : 0.5; };
+const streakBonus = n => (n | 0) + 1 >= ECONOMY.STREAK_FROM ? Math.min(ECONOMY.STREAK_MAX, ((n | 0) + 2 - ECONOMY.STREAK_FROM) * ECONOMY.STREAK_STEP) : 0;
+const rankedCoins = (points, won, o) => {
+  const X = ECONOMY, q = o || {}, base = Math.round((won ? X.WIN : X.LOSS) + X.SHARE * shareOf(points));
+  const tier = Math.round(base * (X.TIER_MULT[tierOf(q.dama == null ? X.DAMA_START : q.dama)] || 1)) - base;
+  const sb = won ? streakBonus(q.streak) : 0, streak = Math.round((base + tier) * sb);
+  const jm = won && q.jack > 1 ? q.jack : 1, jack = Math.round((base + tier + streak) * (jm - 1));
+  return { base, tier, streak, sb, jm, jack, total: base + tier + streak + jack };
+};
+// the jackpot's multiplier for a won ranked game: r, a number in [0, 1)
+const jackpotOf = r => { let acc = 0; for (const [m, p] of ECONOMY.JACKPOT) { acc += p; if (r < acc) return m; } return 1; };
+const matchCoins = (kind, mode, points, won, o) => {
+  const X = ECONOMY, q = o || {};
+  if (kind === 'ranked') return rankedCoins(points, won, q).total;
+  if (kind === 'invite') return Math.round(rankedCoins(points, won, { dama: q.dama }).total * X.INVITE);
+  if (kind === 'friend') return X.FRIEND_GAME;
+  if (kind === 'cpu') return won ? X.CPU_WIN[Math.max(0, Math.min(X.CPU_WIN.length - 1, q.bot | 0))] : X.CPU_LOSS;
   return 0;
 };
+/* A rating's division (티어 단계): { t: the tier, d: 0 III, 1 II, 2 I (null: 프로), lo, hi: its span, name: '골드 II' }. */
+const DIV_NAMES = ['III', 'II', 'I'];
+const divisionOf = rating => {
+  const X = ECONOMY, r = rating || 0, t = tierOf(r), T = X.TIER_AT, top = T[t + 1];
+  if (top == null) return { t, d: null, lo: T[t], hi: null };
+  const starts = t === 0 ? X.DIV_BRONZE : [T[t], T[t] + X.DIV, T[t] + 2 * X.DIV];
+  const d = starts.filter(x => r >= x).length - 1;
+  return { t, d, lo: starts[d], hi: d < 2 ? starts[d + 1] : top };
+};
+// 큐 강화: the price of the next step (lv: the steps done) for a cue of rarity r; a cue's stat with the points put in it
+// (up: [power, spin, guide] steps) - each never past its cap (STAT_MAX, a reward cue's power POWER_MAX)
+const upCost = (rarity, lv) => lv >= ECONOMY.UP_MAX ? null : Math.round(ECONOMY.UP_COST[lv] * (ECONOMY.UP_MULT[rarity] || 1));
+const UP_STATS = ['power', 'spin', 'guide'];
+const upStat = (cue, up) => {
+  const s = Object.assign({ power: 0, spin: 0, guide: 0 }, (cue && cue.stat) || {}), u = Array.isArray(up) ? up : [0, 0, 0];
+  const cap = k => k === 'power' && cue && cue.reward ? (typeof POWER_MAX !== 'undefined' ? POWER_MAX : 30) : (typeof STAT_MAX !== 'undefined' ? STAT_MAX : 12);
+  UP_STATS.forEach((k, i) => { s[k] = Math.min(cap(k), s[k] + Math.max(0, u[i] | 0)); });
+  return s;
+};
+// may a cue's stat k (0 power, 1 spin, 2 guide) take one more point?
+const upRoom = (cue, up, k) => { const u = (Array.isArray(up) ? up : [0, 0, 0]).slice(); const before = upStat(cue, u)[UP_STATS[k]]; u[k] = (u[k] | 0) + 1; return upStat(cue, u)[UP_STATS[k]] > before; };
 const tourPayout = stake => Math.floor(stake * 2 * (1 - ECONOMY.TOUR_CUT));
 const priceOf = item => ECONOMY.PRICE[Math.max(0, Math.min(ECONOMY.PRICE.length - 1, item.rarity || 0))];
 // how sure a rating is after `days` without a ranked game: it grows less sure with time (Glicko's c)
@@ -109,4 +173,4 @@ const damaAfter = (a, b, aWon, rdA, rdB) => {
   const A = one(a, ra, b, rb, s), B = one(b, rb, a, ra, 1 - s);
   return [A[0], B[0], A[1], B[1]];
 };
-if (typeof module !== 'undefined') module.exports = { ECONOMY, SOON_MODES, soonFor, RANKED_RULES, RANKED_TIERS, FAMILIES, familyOf, rankedRules, tierOf, inviteRules, matchCoins, tourPayout, priceOf, damaAfter, rdNow };
+if (typeof module !== 'undefined') module.exports = { ECONOMY, SOON_MODES, soonFor, RANKED_RULES, RANKED_TIERS, FAMILIES, familyOf, rankedRules, tierOf, inviteRules, matchCoins, rankedCoins, shareOf, streakBonus, jackpotOf, divisionOf, DIV_NAMES, upCost, upStat, upRoom, UP_STATS, tourPayout, priceOf, damaAfter, rdNow };

@@ -10,28 +10,31 @@ const assert = require('assert/strict'), { open } = require('./harness');
   } });
   try {
     await page.waitForFunction(() => !!window.__dp8);
-    // ---- the gauge (ECONOMY.TIER_AT: 0 · 800 · 1100 · 1400 · 1700 · 2000)
-    const at = (from, to, t) => page.evaluate(([from, to, t]) => __dp8.rise.at({ from, to }, t), [from, to, t]);
+    // ---- the gauge: the ring is a division (12-04 시안 A - economy.js divisionOf: 골드 1100 III · 1200 II · 1300 I · 1400 플래티넘)
+    const at = (from, to, t) => page.evaluate(([from, to, t]) => { const z = __dp8.rise.at({ from, to }, t); return Object.assign({}, z, { div: z.div.dname }); }, [from, to, t]);
     const near = (a, b, m) => assert(Math.abs(a - b) < 1e-9, `${m}: ${a} != ${b}`);
-    // a gain within 실버 (800-1100): nothing moves before .55 s; the pale gain shows from .3 s; all counted by 1.55 s
-    let g = await at(860, 890, 0);
-    near(g.p0, 0.2, 'gain p0'); near(g.p1, 0.3, 'gain p1'); assert(g.gain && !g.ghost && g.shown === 860 && g.fill === g.p0, 'gain at 0 ' + JSON.stringify(g));
-    assert.equal(g.left, '골드까지 240');
-    g = await at(860, 890, 0.4); assert(g.ghost && g.shown === 860 && g.trail === g.p1, 'gain at .4');
-    g = await at(860, 890, 1.0); assert(g.shown > 860 && g.shown < 890 && g.fill > g.p0 && g.fill < g.p1, 'gain halfway ' + JSON.stringify(g));
-    g = await at(860, 890, 1.6); assert(g.shown === 890 && g.fill === g.p1 && g.left === '골드까지 210', 'gain done ' + JSON.stringify(g));
+    // a gain within 골드 III: nothing moves before .55 s; the pale gain shows from .3 s; all counted by 1.55 s
+    let g = await at(1130, 1150, 0);
+    near(g.p0, 0.3, 'gain p0'); near(g.p1, 0.5, 'gain p1'); assert(g.gain && !g.up && !g.ghost && g.shown === 1130 && g.fill === g.p0 && g.div === '골드 III', 'gain at 0 ' + JSON.stringify(g));
+    assert.equal(g.left, '골드 II까지 70');
+    g = await at(1130, 1150, 0.4); assert(g.ghost && g.shown === 1130 && g.trail === g.p1, 'gain at .4');
+    g = await at(1130, 1150, 1.0); assert(g.shown > 1130 && g.shown < 1150 && g.fill > g.p0 && g.fill < g.p1, 'gain halfway ' + JSON.stringify(g));
+    g = await at(1130, 1150, 1.6); assert(g.shown === 1150 && g.fill === g.p1 && g.left === '골드 II까지 50', 'gain done ' + JSON.stringify(g));
+    // a gain into the next division: this one fills, bursts at 1.15 s, and the next fills from nothing
+    g = await at(1190, 1214, 1.0); assert(g.up && g.div === '골드 III' && g.p1 === 1 && g.fill > 0.9 && g.burst === 0, 'up, filling ' + JSON.stringify(g));
+    g = await at(1190, 1214, 1.3); assert(g.up && g.div === '골드 II' && g.burst > 0 && g.fill === 0, 'up, burst ' + JSON.stringify(g));
+    g = await at(1190, 1214, 2.4); near(g.fill, 0.14, 'up, the new one filled'); assert(g.shown === 1214 && g.left === '골드 I까지 86', 'up done ' + JSON.stringify(g));
     // a loss: the fill drops at once to the new place; the number with the red shown at .3 s; the red drains .95-1.75 s
-    g = await at(890, 860, 0.1); assert(!g.gain && g.fill === g.p1 && g.shown === 890 && g.trail === g.p0, 'loss at .1 ' + JSON.stringify(g));
-    g = await at(890, 860, 0.5); assert(g.shown === 860 && g.trail === g.p0, 'loss counted at .5');
-    g = await at(890, 860, 1.8); assert(g.trail === g.p1, 'loss drained');
-    // near the next tier (70% of the way, 1010 in 실버): its colour and its ball come in, the ball rising with the fill
-    g = await at(1000, 1040, 0); assert(!g.near && g.paint === 0, 'not near yet ' + JSON.stringify(g));
-    g = await at(1000, 1040, 1.6); assert(g.near && g.paint > 0.3 && g.paint < 0.45, 'near ' + JSON.stringify(g));
-    // promoted out of the tier: a full ring in the tier the game began in; dropped out of it, an empty one
-    g = await at(1090, 1112, 2); assert(g.p1 === 1 && g.fill === 1 && g.paint === 1 && g.left === '골드까지 0', 'up a tier ' + JSON.stringify(g));
-    g = await at(805, 790, 2); assert(g.p1 === 0 && g.fill === 0 && !g.near, 'down a tier ' + JSON.stringify(g));
-    // the top tier: always a full ring, nothing next
-    g = await at(2100, 2130, 2); assert(g.p0 === 1 && g.p1 === 1 && !g.near && g.left === '최고 등급', 'top tier ' + JSON.stringify(g));
+    g = await at(1150, 1130, 0.1); assert(!g.gain && g.fill === g.p1 && g.shown === 1150 && g.trail === g.p0, 'loss at .1 ' + JSON.stringify(g));
+    g = await at(1150, 1130, 0.5); assert(g.shown === 1130 && g.trail === g.p0, 'loss counted at .5');
+    g = await at(1150, 1130, 1.8); assert(g.trail === g.p1, 'loss drained');
+    // out of a division by a loss: the one below, the red from the top
+    g = await at(1205, 1188, 0.1); assert(g.down && g.div === '골드 III' && g.p0 === 1 && g.trail === 1, 'down ' + JSON.stringify(g));
+    // near the next tier (70% of division I, 1370): its colour and its ball come in, the ball rising with the fill
+    g = await at(1350, 1380, 0); assert(!g.near && g.paint === 0, 'not near yet ' + JSON.stringify(g));
+    g = await at(1350, 1380, 1.6); assert(g.near && g.paint > 0.3 && g.paint < 0.4, 'near ' + JSON.stringify(g));
+    // the top tier: one undivided ring, always full, nothing next
+    g = await at(2100, 2130, 2); assert(g.p0 === 1 && g.p1 === 1 && !g.near && g.left === '최고 등급' && g.div === '프로', 'top tier ' + JSON.stringify(g));
 
     // ---- the receipt's money lines: the slate's, copied, and copied again when the vault's word changes them
     const money = () => page.evaluate(() => [...document.querySelectorAll('#rcMoney .r')].map(r => r.textContent));
@@ -56,6 +59,6 @@ const assert = require('assert/strict'), { open } = require('./harness');
     await page.waitForTimeout(50);
     assert.deepEqual(await money(), ['코인+240']);
     assert.deepEqual(errors, []);
-    console.log('result: the rating gauge (gain, loss, near the next tier, out of the tier, the top) and the receipt\'s money lines passed');
+    console.log('result: the rating gauge by division (gain, a division reached, loss, a division lost, near the next tier, the top) and the receipt\'s money lines passed');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
