@@ -106,7 +106,7 @@ function frRow(f, end, tap) {
   // (one asked, not yet a friend: no face to show - a plain white ball)
   const kids = [t ? el('img', { class: 'fr-ball', src: `ui/tier-ball-${t.id}.webp`, alt: t.name }) : el('img', { class: 'fr-ball', src: 'ui/spin-ball.webp', alt: '' }),
     el('span', { class: 'fr-who' }, [el('b', null, [document.createTextNode(f.nick || '?'), el('i', { text: f.tag ? '#' + f.tag : '' })]),
-      el('small', null, s ? [el('i', { class: 'dot ' + s[0] }), document.createTextNode(s[1])] : [document.createTextNode(t ? t.name : '')])]),
+      el('small', null, s ? [el('i', { class: 'dot ' + s[0] }), document.createTextNode(s[1])] : [document.createTextNode(t ? t.dname : '')])]),
     ...[].concat(end || [])];
   return tap ? el('button', { class: 'fr-row' + (s ? ' ' + s[0] : ''), onclick: onTap(tap) }, kids) : el('div', { class: 'fr-row' + (s ? ' ' + s[0] : '') }, kids);
 }
@@ -119,7 +119,7 @@ function frPc(f, tap) {
   return el('button', { class: `fr-pc mn-pc t-${t.id}` + (bg ? ` bg-${bg}` : '') + ' ' + s[0], 'aria-label': `${f.nick}#${f.tag}, ${t.name}, ${s[1]}`, onclick: onTap(tap) }, [
     el('span', { class: 'mn-face', 'aria-hidden': 'true' }),
     el('span', { class: 'fr-pb' }, [el('span', { class: 'em' }, el('b', { text: t.name })),
-      el('span', { class: 'fr-pw' }, [el('b', { class: 'nm' }, [document.createTextNode(f.nick), el('i', { text: '#' + f.tag })]), el('small', { class: 'ttl', text: ttl ? `${ttl.name} · ${t.name} ${t.dama}` : `${t.name} · ${t.dama}` }),
+      el('span', { class: 'fr-pw' }, [el('b', { class: 'nm' }, [document.createTextNode(f.nick), el('i', { text: '#' + f.tag }), f.face && f.face.fire >= 2 ? fireTag(f.face.fire) : null]), el('small', { class: 'ttl' }, ttl ? [titleTag(ttl), document.createTextNode(` ${t.dname} ${t.dama}`)] : [document.createTextNode(`${t.dname} · ${t.dama}`)]),
         el('small', { class: 'fr-ps ' + s[0], text: s[1] })]),
       el('span', { class: 'fr-pr' }, [el('b', { text: n ? `${f.w || 0} : ${f.l || 0}` : '-' }), document.createTextNode('나와의 전적')])])]);
 }
@@ -156,11 +156,11 @@ function frOpened(d, f) {
   const s = frState(f), w = f.w || 0, l = f.l || 0, dr = f.d || 0, t = tierAt(f.face.dama != null ? f.face.dama : ECONOMY.DAMA_START);
   d.head.className = 'dk-head open';
   dkPut(d.head, [el('button', { class: 'dk-x', 'aria-label': '친구 목록으로', onclick: () => { SND.tap(); friends.open = null; paintHome(); } }, el('i')), dkTitle(f.nick)]);
-  const card = playerCard({ dama: t.dama, name: f.nick, sub: '#' + f.tag, av: [...(f.nick || '?')][0], bg: f.face.card, title: f.face.title, bar: false,
+  const card = playerCard({ dama: t.dama, fire: f.face.fire, name: f.nick, sub: '#' + f.tag, av: [...(f.nick || '?')][0], bg: f.face.card, title: f.face.title, bar: false,
     stats: [['함께 친 판', w + l + dr], ['내 승', w], ['내 패', l]] });
   const box = el('div', { class: 'fr-big' }, card); dkPut(d.stage, box); frFit(box);
   dkPut(d.slate, [...dkH1(f.nick, '#' + f.tag), el('div', { class: 'fr-st ' + s[0] }, [el('i', { class: 'dot ' + s[0] }), document.createTextNode(s[1])]), dkHr(),
-    el('div', { class: 'dk-spec' }, [el('span', { text: '등급' }), el('b', { text: `${t.name} · ${t.dama}` })]),
+    el('div', { class: 'dk-spec' }, [el('span', { text: '등급' }), el('b', { text: `${t.dname} · ${t.dama}` })]),
     el('div', { class: 'dk-spec' }, [el('span', { text: '나와의 전적' }), el('b', { text: w + l + dr ? `${w}승 ${l}패${dr ? ` ${dr}무` : ''}` : '아직 없음' })]),
     f.face.streak ? el('div', { class: 'dk-spec' }, [el('span', { text: '연속 출석' }), el('b', { text: `${f.face.streak}일` })]) : null]);
   // (삭제 · 차단 small under the record; the slate's foot only 같이 치기 - three keys did not fit a phone's slate)

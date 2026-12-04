@@ -340,7 +340,18 @@ sound: { file: 'glass-break' }                  // web/sound/glass-break.mp3(.og
 - 샷 데이터(`server/src/dataset-core.js`, DO는 `dataset.js`, 11-18): 금고가 받은 경기(봇·친구)와 방의 경기(랭크·초대·대리)의 샷을
   계정·이름 없이 월별 DO('shots-2026-11')에 한 번씩 쌓는다 — seats(레이팅, 사람/봇), 샷 [자리, aim, V, a, b, el, 손에 든 공, 수구, x, y, on…].
   관리자 콘솔 '샷 데이터'(현황·.jsonl 내려받기). 쓰임과 순서: `docs/ai-roadmap.md`.
-- 돈의 규칙은 `web/economy.js` 한 곳: 종목별 1점당 코인, 랭킹전 ×2/×½, 친구 ¼(둘 합), 컴퓨터 ¼(내 점수), 투어 수수료 10%,
+- **경제 v5 (12-04, 계획 `claude/cue-economy-v5-update-plan.md`)** — 아래 옛 규칙보다 앞선다:
+  - 랭킹전 한 판 = `rankedCoins`(몫·티어 배수·연승 불꽃·대박). 방(`ranked.js result`)이 계산하고 `res.pay`로 단계까지 앱에 보낸다.
+    연승은 금고(`streak`)가 세어 티켓의 `gear.fire`로 방에 넘기고, 대박은 방이 굴린다. 친구 방 ¼, 한 기기 판당 50, 컴퓨터 봇 티어별
+    (로그의 `bot`), 종류마다 하루 상한(`DAILY`, 금고 `capped`). 가격 1,000·7,500·25,000·60,000·다이아 600. RD 바닥 90.
+  - 티어 단계 III·II·I(`divisionOf`, 앱 `tierAt`의 `dname`·`dnext`), 단계 처음 도달 500, 티어 처음 도달 `PROMO_PRIZE[티어]`.
+  - 큐 강화 `/v1/upgrade`·`/v1/regroup`(금고 `up:<큐>`, `upStat`/`upCost`/`upRoom`), 방의 세기 검사(`check.js vMax`)도 강화분을 본다.
+  - 도전과제·퀘스트: `web/content/60-goals.js`(카운터 이름과 뜻은 파일 맨 위). 금고 `bump`가 세고 `goalsCheck`가 칭호·배경·코인을 준다.
+    샷 종류(뱅크·콤비·쓰리쿠션·장거리·끌어치기)는 서버가 다시 칠 때 `check.js shotKinds`(물리의 `pocketed[].rail`). 퀘스트는 `/v1/quest/claim`·`swap`.
+  - 칭호 = 도전과제(`content/50-cards.js` TITLES, 'none' 빼고 모두 금고의 owned), 선수증 공 고르기 `/v1/show`(친구·상대 소개에도).
+  - 옛 계정은 `me()`의 첫 부름에 한 번 `econ5`: 코인 ×0.3(장부 '단위 변경', 앱이 한 번 알림), 지난 기록으로 카운터를 채움.
+  - 시뮬레이터 `node web/tools/economy-sim.js`.
+- (옛 규칙, 12-04 전) 돈의 규칙은 `web/economy.js` 한 곳: 종목별 1점당 코인, 랭킹전 ×2/×½, 친구 ¼(둘 합), 컴퓨터 ¼(내 점수), 투어 수수료 10%,
   퍼즐 150(처음 한 번), 희귀도별 가격, 레이팅(체스닷컴식 Glicko: 500 시작, 확실한 정도 RD 350에서 시작해 줄어듦, 최저 100. 코드·저장·전송의 `dama`·`DAMA_*`는 레이팅의 옛 이름 '다마'(당구장 은어) 그대로 — 깔린 앱·저장값과 맞추려고). 숫자를 바꾸면 앱과 서버가 같이 따른다.
 - 해킹 방지: 앱은 "한 일"(퍼즐을 이 샷으로 풀었다, 이 경기를 이렇게 쳤다)만 보낸다. 서버가 다시 쳐 보고 지급한다.
   요청마다 앱이 번호(`req`)를 붙이고, 같은 번호는 두 번 처리되지 않는다. 금고는 요청을 한 줄로 처리하고, 실패하면 통째로 되돌린다.

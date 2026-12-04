@@ -21,7 +21,9 @@
                                                       58-streak     연속 출석: the days in a row, the fire, the celebration
    37-desk-menu     플레이's card menu, 선수증, the glass case       59-emote       quick emotes in an online game
    38-glass3d       the glass case in 3D               62-bolts       the lightning border while play runs fast
-   38-menu-balls    the menu's balls on the felt       70-buttons     what each button does
+   38-menu-balls    the menu's balls on the felt       60-card-edit   선수증 꾸미기, titles' dressing, 경제 v5's news
+                                                      60-cue-up      큐 강화      61-quests      퀘스트: the menu's strip, the clipboard
+                                                      70-buttons     what each button does
    39-menu-fx       the menu cards' moving ground      80-input       aiming, power, spin, cue angle
                                                       90-loop        the frame loop, saving, start
    Around a shot, what happens depends on what is being played; that part lives in "flows" (match, practice, puzzle, demo)
@@ -267,7 +269,10 @@ function useCue(i) { if (!CUES[i]) i = 0; if (i === cueNow) return; cueNow = i; 
   { const M = spinMax(), m = Math.hypot(st.spin.x, st.spin.y); if (m > M) { st.spin = { x: st.spin.x * M / m, y: st.spin.y * M / m }; setSpinUI(); } } SND.voice('cue', CUES[i].sound); if (st.screen === 'play') paintPowerCue(); }
 // what the gear in hand does (content/00-rarity.js): the cue now in hand - its hardest stroke, how much the strike point
 // turns the ball, how long the guide
-const cueK = () => { const s = (CUES[cueNow] || {}).stat || {}; return { power: 1 + (s.power || 0) / 100, spin: 1 + (s.spin || 0) / 100, guide: 1 + (s.guide || 0) / 100 }; };
+// (a cue's stat with its 큐 강화 - the server's word on the points put in it, net.me.ups; economy.js upStat)
+const cueUp = c => (c && net.me && net.me.ups && net.me.ups[c.id]) || [0, 0, 0];
+const cueStat = c => c ? upStat(c, cueUp(c)) : { power: 0, spin: 0, guide: 0 };
+const cueK = () => { const s = cueStat(CUES[cueNow]); return { power: 1 + (s.power || 0) / 100, spin: 1 + (s.spin || 0) / 100, guide: 1 + (s.guide || 0) / 100 }; };
 /* The cue in the power gauge, upright. As thick as a cue of its length (1.47 m to about 35 mm drawn, a little fuller than
    the real 29 mm) and never thicker than the look gives it - a gauge made short by a small or zoomed screen used to keep
    its full width and look fat. A whole, even count of device pixels wide, so that the canvas is never resampled and,

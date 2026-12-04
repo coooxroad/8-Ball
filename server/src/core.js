@@ -83,7 +83,7 @@ export class VaultCore {
       checking: this.sql.exec(`SELECT COUNT(*) AS c FROM matches WHERE status = 'checking'`).toArray()[0].c,
       // (경제 v5: the ranked streak; 큐 강화 by cue; the family the card shows (null: the highest); the counters 도전과제 and
       // 퀘스트 read, the quests now and the 도전과제 met lately - goals())
-      streak: this.get('streak', 0), ups: this.ups(), show: this.get('show', null), econ: this.get('econ', 0), ...this.goals(),
+      streak: this.get('streak', 0), ups: this.ups(), show: this.get('show', null), econ: this.get('econ', 0), unit: this.get('unit', null), ...this.goals(),
       solved: this.sql.exec(`SELECT id FROM solved`).toArray().map(r => r.id), pzr: this.pzr() };
   }
 
@@ -463,7 +463,7 @@ export class VaultCore {
   econ5() {
     if (this.get('econ', 0) >= E.ECONOMY.ECON_V || !this.get('secret')) return;
     this.set('econ', E.ECONOMY.ECON_V);
-    const c = this.get('coin', 0), to = Math.ceil(c * E.ECONOMY.CONVERT); if (c !== to) this.pay('단위 변경', to - c, 0);
+    const c = this.get('coin', 0), to = Math.ceil(c * E.ECONOMY.CONVERT); if (c !== to) { this.pay('단위 변경', to - c, 0); this.set('unit', { from: c, to, at: Date.now() }); }
     const rows = this.sql.exec(`SELECT kind, mode, status FROM matches WHERE status IN ('won', 'lost', 'draw', 'paid')`).toArray();
     const n = { games: rows.length, wins: rows.filter(r => r.status === 'won').length, rgames: rows.filter(r => r.kind === 'ranked').length, rwins: rows.filter(r => r.kind === 'ranked' && r.status === 'won').length,
       friend: rows.filter(r => r.kind === 'invite' || r.kind === 'friend').length, cpu: rows.filter(r => r.kind === 'cpu').length,

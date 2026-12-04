@@ -159,6 +159,16 @@ const achNews = {
     }, 600 + i * 1400));
   },
 };
+/* the coins' new unit (경제 v5): said once, with what they were and are - prices changed with them (core.js econ5) */
+function unitNews() {
+  const u = net.me && net.me.unit; if (!u || prefs.unitSeen) return;
+  prefs.unitSeen = true; savePrefs();
+  const n = v => v.toLocaleString('ko-KR');
+  openSheet('코인 단위가 바뀌었어요', [el('p', { class: 'note', text: `한 판 보상과 가격을 새 단위로 맞추면서, 가진 코인도 같은 비율로 바꿨어요.` }),
+    el('div', { class: 'unit-news' }, [el('s', { text: n(u.from) }), el('b', { text: '→ ' + n(u.to) })]),
+    el('p', { class: 'note', text: '산 아이템은 그대로예요. 이제 이기면 연승 불꽃과 대박이 붙고, 퀘스트와 도전과제로도 코인을 받아요.' }),
+    el('button', { class: 'btn cta', text: '확인', onclick: onTap(() => closeSheet()) })]);
+}
 /* a title worn before 12-04, when the first seven were everyone's: asked once to be kept (core.js legacy) */
 function legacyTitle() {
   if (!net.on || !net.me || prefs.legacyAsked) return;

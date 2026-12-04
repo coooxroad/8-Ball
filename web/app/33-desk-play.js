@@ -138,7 +138,8 @@ const PLAY_STEPS = {
       // 캐롬, 포켓, 스누커 (economy.js familyOf) - its own rating under it; the head the highest)
       // (승급전 under way in a family: its count on its games' cards, in place of the rating - economy.js PROMO_*)
       const fam = id => famDama(id), promo = id => net.me && net.me.promo && net.me.promo[familyOf(id)];
-      const sub = id => { const p = promo(id); return p ? `${TIERS[p.to][1]} 승급전 ${p.w}승 ${p.l}패` : `레이팅 ${fam(id)}`; };
+      // (12-04: the family's division with it - 캐롬 골드 II · 1,137)
+      const sub = id => { const p = promo(id); return p ? `${TIERS[p.to][1]} 승급전 ${p.w}승 ${p.l}패` : `${tierAt(fam(id)).dname} · ${fam(id)}`; };
       dkPut(fit, ['four', 'three', 'eight', 'nine', 'snooker'].map(id => soonGame(id)
         ? panel(id, MODE_KO[id], soonTap(id), [rackOf(id), tt(MODE_KO[id], GAME_SUB[id], '곧 출시'), lockIco()], 'card game unf soon locked')   // (not open yet: 32-desk.js soonGame)
         : panel(id, MODE_KO[id], go(id), [rackOf(id), tt(MODE_KO[id], [GAME_SUB[id], sub(id)].filter(Boolean).join(' · '))], 'card game unf' + (promo(id) ? ' promo' : ''))));

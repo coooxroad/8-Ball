@@ -70,11 +70,11 @@ const clothPic = q => el('i', { class: 'clothcard', style: `--w:${hx6(q.wood)};b
    what the worn one gives, green where this one gives more, red where it gives less, and the change beside the number.
    OVR is the one number for the whole: a cue's from its three (70 with nothing either way, up to 95). Each row: { k: label, v, w (worn), lo, hi (the bar's ends), t: text,
    d: the change as text, up: whether more is better }. */
-const cueOVR = c => { const s = (c && c.stat) || {}; return Math.round(70 + 1.25 * ((s.power || 0) + (s.spin || 0) + (s.guide || 0))); };
+const cueOVR = c => { const s = c ? cueStat(c) : {}; return Math.round(70 + 1.25 * ((s.power || 0) + (s.spin || 0) + (s.guide || 0))); };
 const sgn = (n, unit) => n > 0 ? `+${n}${unit}` : n < 0 ? `${n}${unit}` : '';
 function cueStats(c, worn) {
-  const s = c.stat || {}, w = (worn && worn.stat) || {};
-  const rows = [['최대 파워', 'power'], ['회전', 'spin'], ['조준선', 'guide']].map(([k, f]) => ({ k, v: 100 + (s[f] || 0), w: 100 + (w[f] || 0), lo: 100 - STAT_MAX, hi: 100 + STAT_MAX, up: true }));
+  const s = cueStat(c), w = worn ? cueStat(worn) : {}, base = c.stat || {};
+  const rows = [['최대 파워', 'power'], ['회전', 'spin'], ['조준선', 'guide']].map(([k, f]) => ({ k, f, v: 100 + (s[f] || 0), w: 100 + (w[f] || 0), b: 100 + (base[f] || 0), lo: 100 - STAT_MAX, hi: 100 + STAT_MAX, up: true }));
   for (const r of rows) { r.t = r.v + '%'; r.d = sgn(r.v - r.w, ''); }
   const o = cueOVR(c), ow = cueOVR(worn);
   return { ovr: o, ovrD: sgn(o - ow, ''), rows };
@@ -136,7 +136,7 @@ function shelfCards(d, shop, kind, K, list, worn, has) {
     if (!n || (order[n - 1][0].rarity || 0) !== r) { const of = list.map((x, k) => k).filter(k => (list[k].rarity || 0) === r && (!list[k].debug || has(k)));
       cards.push(el('div', { class: 'dk-tier r' + r }, [el('span', { text: `${rarName(r)} (${of.filter(has).length}/${of.length})` })])); }
     cards.push(el('button', { class: 'dk-card r' + r + (q.debug ? ' dbg' : '') + (i === worn ? ' worn' : ''), 'aria-label': q.name, onclick: onTap(() => { shelfOpen = i; shelfFlash = i; paintHome(); }) },
-      [el('span', { class: 'aur', 'aria-hidden': 'true' }, [el('span'), el('span')]), el('i', { class: 'face', 'aria-hidden': 'true' }), r >= 3 ? el('i', { class: 'rglow' }) : null, r === 5 ? el('i', { class: 'gli', 'aria-hidden': 'true' }) : null, i === worn ? el('span', { class: 'wtag', text: '장착' }) : null, K.stats ? el('span', { class: 'ovr', text: K.stats(q).ovr }) : null, traitMarks(q, true), fxBadges(q, true), K.pic(q), el('span', { class: 'nm', text: q.name }), shop ? el('span', { class: 'price', text: has(i) ? '보유' : priceText(q) }) : null]));
+      [el('span', { class: 'aur', 'aria-hidden': 'true' }, [el('span'), el('span')]), el('i', { class: 'face', 'aria-hidden': 'true' }), r >= 3 ? el('i', { class: 'rglow' }) : null, r === 5 ? el('i', { class: 'gli', 'aria-hidden': 'true' }) : null, i === worn ? el('span', { class: 'wtag', text: '장착' }) : null, K.stats ? el('span', { class: 'ovr', text: K.stats(q).ovr }) : null, traitMarks(q, true), fxBadges(q, true), K.pic(q), el('span', { class: 'nm', text: q.name }), kind === 'cue' && !shop && cueUp(q).some(Boolean) ? el('span', { class: 'upb', text: '+' + cueUp(q).reduce((a, b) => a + b, 0) }) : null, shop ? el('span', { class: 'price', text: has(i) ? '보유' : priceText(q) }) : null]));
   }
   const box = el('div', { class: 'dk-cards pc k-' + kind + (shop ? ' shop' : '') }, cards); listBounce(box);   // (printed cards, shop and gear alike: 74-shop-cards.css)
   if (aurIO) aurIO.disconnect();                                       // (the last shelf's cards: let go)
@@ -164,7 +164,8 @@ function shelfCard(d, shop, kind, K, list, worn, has, close) {
     dkPut(d.slate, [el('div', { class: 'dk-ovr' }, [el('span', { text: 'OVR' }), el('b', { text: S.ovr }), el('em', { class: S.ovrD ? (S.ovrD[0] === '+' ? 'up' : 'down') : '', text: S.ovrD }),
       el('small', { text: i === worn ? '장착 중' : '장착한 것과 비교' })])]);
     dkPut(d.slate, traitMarks(q));
-    for (const r of S.rows) dkPut(d.slate, statRow(r));
+    if (kind === 'cue' && !shop && has(i) && net.on) dkPut(d.slate, cueUpBlock(q, S));
+    else for (const r of S.rows) dkPut(d.slate, statRow(r));
     dkPut(d.slate, dkHr());
   }
   for (const a of about.filter(Boolean)) dkPut(d.slate, typeof a === 'string' ? [dkTxt(a), dkHr()] : el('div', { class: 'dk-spec' }, [el('span', { text: a[0] }), el('b', { text: a[1] })]));
@@ -173,6 +174,7 @@ function shelfCard(d, shop, kind, K, list, worn, has, close) {
     const buy = () => shelfBuy(kind, q);
     dkPut(d.slate, dkActs(has(i) ? dkMain('보유 중', null, () => {}, true) : q.reward ? dkMain('레슨 보상', `${MODE_KO[q.reward]} 레슨을 모두 끝내면`, () => {}, true) : net.on ? dkMain('구매', priceText(q), buy) : dkMain('구매', '서버가 열리면', () => {}, true), dkSec('카드 목록으로', close)));
   }
+  else if (kind === 'cue' && cueUpActs(q)) dkPut(d.slate, cueUpActs(q));   // (큐 강화: a stat picked - 60-cue-up.js)
   else dkPut(d.slate, dkActs(dkMain(own ? '장착 중' : '장착', null, () => { K.wear(q, i); savePrefs(); shelfOpen = null; paintHome(); toast('장착 완료', 'good', 1200); }, own), dkSec('카드 목록으로', close)));
 }
 // the shop's 구매 key (shelfCard)

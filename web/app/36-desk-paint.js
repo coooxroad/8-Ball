@@ -157,7 +157,7 @@ function deskPaint() {
   $('#desk').classList.toggle('menu', menu); app.classList.toggle('mnon', menu);   // (mnon: the card layer over the desk shows - 37-desk-menu.js)
   $('#desk').classList.toggle('pl-card', !menu && deskTab === 'card');            // (선수증 꾸미기: the big card where the rail is - 89-v5.css)
   // (경제 v5's news: a 도전과제 met told; a title worn before kept - 60-card-edit.js; the quests' strip - 61-quests.js)
-  if (st.screen === 'home') { achNews.tell(); legacyTitle(); }
+  if (st.screen === 'home') { achNews.tell(); legacyTitle(); unitNews(); }
   questStrip.paint(menu);
   const d = { rail: $('#dkRail'), head: $('#dkHead'), stage: $('#dkStage'), foot: $('#dkFoot'), slate: $('#dkSlate') };
   const top = (d.slate.querySelector('.dk-body') || d.slate).scrollTop;

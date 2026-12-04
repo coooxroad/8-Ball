@@ -143,7 +143,9 @@ function keepRecords(r) {
 // day's allowance); the coins to show. (an online game is paid by the room: its word fills in the slate - 54-ranked.js)
 function payMatch(r) {
   if (!match.log || r.on) return 0;
-  const kind = match.ctx.ai ? 'cpu' : 'friend', log = Object.assign({}, match.log, { winner: r.w }), coins = matchCoins(kind, game.modeId, log.points, r.w === 0);
+  // (경제 v5: the computer pays by its tier - the bot's, economy.js CPU_WIN - won or lost; one device two players a game)
+  const kind = match.ctx.ai ? 'cpu' : 'friend', bot = kind === 'cpu' ? tierOf((botNow() || {}).rating || ECONOMY.DAMA_START) : undefined;
+  const log = Object.assign({}, match.log, { winner: r.w }, bot != null ? { bot } : {}), coins = matchCoins(kind, game.modeId, log.points, r.w === 0, { bot });
   if (ECONOMY.PER_POINT[game.modeId]) net.claim('match', { kind, log });   // (a game with no price yet - 스누커 - is not sent: the server does not know it)
   match.log = null;
   return coins;

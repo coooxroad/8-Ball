@@ -71,13 +71,16 @@ const vsIntro = {
   // a ranked (or invited) game's two cards: this player's on the left, the other's on the right, as their places at the score bar
   cards(o) {
     if (!o) return null;
-    const g = o.opp.gear || {}, theirs = { name: o.opp.name, dama: typeof o.opp.dama === 'number' ? o.opp.dama : ECONOMY.DAMA_START, bg: g.card, title: g.title, ...vsIntro.gearOf(g) };
-    return vsIntro.layer(o.seat === 1 ? [theirs, vsIntro.me(o.dama)] : [vsIntro.me(o.dama), theirs], o.mode);
+    // (12-04: each card shows the family its player chose to show - gear.shown, the server's - and the ranked streak's flame;
+    // the rating beside it is the game's own)
+    const g = o.opp.gear || {}, theirs = { name: o.opp.name, dama: typeof g.shown === 'number' ? g.shown : typeof o.opp.dama === 'number' ? o.opp.dama : ECONOMY.DAMA_START, rate: o.opp.dama, fire: g.fire | 0, bg: g.card, title: g.title, ...vsIntro.gearOf(g) };
+    const mine = Object.assign(vsIntro.me(myFam() ? myTier().dama : o.dama), { rate: o.dama, fire: net.me ? net.me.streak || 0 : 0 });
+    return vsIntro.layer(o.seat === 1 ? [theirs, mine] : [mine, theirs], o.mode);
   },
   // the cards face to face, VS and the game between them; p: { name, dama, rate? (shown for the rating), bg, title, cue, ball }
   layer(seats, mode) {
     // (each card in its glass case, swinging in about its slot - 37-desk-menu.js glassCase, 38-glass3d.js, 79-league.css)
-    const card = (p, side) => { const c = playerCard({ dama: p.dama, name: p.name, sub: '', bg: p.bg, title: p.title, bar: false, stats: [['레이팅', p.rate || p.dama], ['큐', p.cue], ['공', p.ball]] });
+    const card = (p, side) => { const c = playerCard({ dama: p.dama, fire: p.fire, name: p.name, sub: '', bg: p.bg, title: p.title, bar: false, stats: [['레이팅', p.rate || p.dama], ['큐', p.cue], ['공', p.ball]] });
       c.classList.add('mn-live'); return el('div', { class: 'vs-card ' + side }, glassCase(c, 266, side === 'r' ? 'l' : 'r')); };
     const k = Math.max(0.42, Math.min(1, innerHeight * 0.78 / 560, innerWidth * 0.3 / 244));
     const layer = el('div', { class: 'vs glass', style: `--u:${(k * 0.86).toFixed(3)}` }, [card(seats[0], 'l'), el('div', { class: 'vs-mid' }, [el('b', { text: 'VS' }), el('small', { text: MODE_KO[mode] || '' })]), card(seats[1], 'r')]);
