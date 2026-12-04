@@ -103,12 +103,46 @@
 #app.portrait .mn-track{perspective:calc(1400px*var(--u));padding:0 var(--cpad) calc(var(--mdock,64px)) var(--cpad)}
 #app.portrait .mn-track>*{scroll-snap-align:center;scroll-snap-stop:always;rotate:y var(--ry,0deg);scale:var(--sc,1);transition:filter .25s}
 #app.portrait .mn-track>.far{filter:brightness(.58) saturate(.8)}
-#mnDock{position:absolute;left:0;right:0;z-index:6;display:flex;justify-content:center;gap:6px;pointer-events:auto}
+#mnDock{position:absolute;left:0;right:0;z-index:6;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+#mnDock>*{pointer-events:auto}
 #mnDock[hidden]{display:none}
-#mnDock button{width:38px;height:38px;padding:0;border:0;border-radius:11px;display:grid;place-items:center;background:rgba(0,0,0,.38);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.1);color:var(--c1);transition:width .2s,background .2s;cursor:pointer}
-#mnDock button svg{width:20px;height:20px}
-#mnDock button.on{width:54px;background:var(--c1);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 0 0 2px #fff}
-#mnDock button.soon{opacity:.55}
-#mnDock .k-me{--c1:#c8935a}#mnDock .k-rank{--c1:#2f7cf2}#mnDock .k-friend{--c1:#2db866}#mnDock .k-lesson{--c1:#ea544a}
-#mnDock .k-puzzle{--c1:#f2a433}#mnDock .k-arcade{--c1:#9b62ea}#mnDock .k-cpu{--c1:#33a9c4}#mnDock .k-free{--c1:#93b83b}
-#app.desk.portrait #desk>.dk-prop{display:none}
+.mn-signs{display:flex;justify-content:center;gap:6px;--sw:min(38px,calc((100vw - 74px)/8))}   /* (eight and the lit one wider: on a 360px phone they ran off the edges) */
+.mn-signs button{width:var(--sw);height:38px;padding:0;border:0;border-radius:11px;display:grid;place-items:center;background:rgba(0,0,0,.38);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.1);color:var(--c1);transition:width .2s,background .2s;cursor:pointer}
+.mn-signs button svg{width:20px;height:20px}
+.mn-signs button.on{width:calc(var(--sw) + 16px);background:var(--c1);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 0 0 2px #fff}
+.mn-signs button.soon{opacity:.55}
+#mnDock .k-me{--c1:#c8935a;--c2:#8a5a2c}#mnDock .k-rank{--c1:#2f7cf2;--c2:#1443a6}#mnDock .k-friend{--c1:#2db866;--c2:#11713a}#mnDock .k-lesson{--c1:#ea544a;--c2:#a0231d}
+#mnDock .k-puzzle{--c1:#f2a433;--c2:#b45d0c}#mnDock .k-arcade{--c1:#9b62ea;--c2:#5a2aa9}#mnDock .k-cpu{--c1:#33a9c4;--c2:#165a74}#mnDock .k-free{--c1:#93b83b;--c2:#4c6c10}
+/* the open key (12-04): the card's colour, what it opens in words and an arrow; the first time a hand taps it */
+.mn-gow{position:relative}
+#mnGo{min-width:200px;height:50px;padding:0 18px 4px 26px;border:0;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),linear-gradient(var(--c1),var(--c2));color:#fff;font:900 18px var(--ui-font);letter-spacing:-.02em;
+  text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:inset 0 -4px 0 rgba(0,0,0,.28),inset 0 0 0 2px rgba(255,255,255,.35),0 4px 0 rgba(0,0,0,.35),0 8px 16px rgba(0,0,0,.35);-webkit-tap-highlight-color:transparent}
+#mnGo:active{transform:translateY(3px);box-shadow:inset 0 -1px 0 rgba(0,0,0,.28),inset 0 0 0 2px rgba(255,255,255,.35),0 1px 0 rgba(0,0,0,.35)}
+#mnGo i{display:grid;width:18px;height:18px}#mnGo i svg{width:18px;height:18px}
+#mnGo.soon{filter:saturate(.35) brightness(.8)}#mnGo.soon i{display:none}
+.mn-hint{position:absolute;left:62%;top:22px;width:46px;height:46px;pointer-events:none;animation:mn-hint 1.6s ease-in-out infinite}
+.mn-hint svg{width:46px;height:46px;stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1.5px #000) drop-shadow(0 3px 4px rgba(0,0,0,.5));rotate:-20deg}
+.mn-hint b{position:absolute;left:4px;top:-2px;width:22px;height:22px;border-radius:50%;border:2.5px solid #fff;opacity:0;animation:mn-hint-ring 1.6s ease-out infinite}
+@keyframes mn-hint{0%,100%{translate:8px 10px}40%,55%{translate:0 0}}
+@keyframes mn-hint-ring{0%,38%{opacity:0;scale:.4}50%{opacity:.9;scale:.8}80%,100%{opacity:0;scale:1.6}}
+@media (prefers-reduced-motion:reduce){.mn-hint,.mn-hint b{animation:none}}
+/* the cards upright (owner 12-04: as tall as lying down they were long on a phone, the 선수증 filled it; then 400u was
+   squashed - 450u): all one size, 272u by 450u (the 선수증's case 478u with its glass), their insides moved up to fit */
+#app.portrait .mn-track{--pch:450px}
+#app.portrait .mn-track>.mn-card{width:calc(272px*var(--u));height:calc(450px*var(--u))}
+#app.portrait .mn-track .mn-card .mn-ico{top:calc(80px*var(--u));height:calc(200px*var(--u))}
+#app.portrait .mn-track .mn-card .mn-ico svg{width:calc(156px*var(--u));height:calc(156px*var(--u))}
+#app.portrait .mn-track .mn-card .mn-ico.pic{top:calc(60px*var(--u));height:calc(236px*var(--u))}
+#app.portrait .mn-track .mn-card .mn-ico.pic img{width:calc(226px*var(--u));height:calc(226px*var(--u))}
+#app.portrait .mn-track .mn-card b{bottom:calc(76px*var(--u));font-size:calc(38px*var(--u))}
+#app.portrait .mn-track .mn-card small{bottom:calc(46px*var(--u));font-size:calc(16px*var(--u))}
+#app.portrait .mn-track .mn-card.hero b{font-size:calc(46px*var(--u))}
+#app.portrait .mn-track .mn-pc{padding-top:calc(58px*var(--u));gap:calc(8px*var(--u))}
+#app.portrait .mn-track .mn-pc .av{width:calc(62px*var(--u));height:calc(62px*var(--u));font-size:calc(25px*var(--u))}
+#app.portrait .mn-track .mn-pc .em{width:calc(124px*var(--u));height:calc(100px*var(--u));margin-top:0}
+#app.portrait .mn-track .mn-pc .em::after{width:calc(96px*var(--u));height:calc(96px*var(--u))}
+#app.portrait .mn-track .mn-pc .em::before{width:calc(78px*var(--u))}
+/* the screen's top edge upright (owner 12-04: a brown band over the bar on the phone - in full screen the camera's notch
+   is left as a band in the page's own colour, the desk's wood - 00-state.js applyBackdrop): the bar's colour there */
+html:has(#app.desk.portrait),html:has(#app.desk.portrait) body{background:#222427!important}
