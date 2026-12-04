@@ -24,8 +24,10 @@ const questStrip = {
     kids.push(it([el('small', { text: `새 퀘스트 ${hh}:${String(mm).padStart(2, '0')}` })], 'tm'));
     const box = el('button', { id: 'qStrip', 'aria-label': `퀘스트, 오늘 ${done}개 완료`, onclick: onTap(() => questSheet.open()) }, kids);
     const key = box.outerHTML;
-    if (questStrip.box && questStrip.box._key === key && questStrip.box.isConnected) return;
-    box._key = key; if (questStrip.box) questStrip.box.replaceWith(box); else app.appendChild(box); questStrip.box = box;
+    if (questStrip.box && questStrip.box._key === key + (app.classList.contains('portrait') || !$('#deskBar .sp')) && questStrip.box.isConnected) return;
+    // (lying down it sits in the top bar's gap, between the tabs and the account - owner 12-05; upright under the bar)
+    const host = app.classList.contains('portrait') ? app : ($('#deskBar .sp') || app);
+    box._key = key + (host === app); if (questStrip.box && questStrip.box.parentNode === host) questStrip.box.replaceWith(box); else { if (questStrip.box) questStrip.box.remove(); host.appendChild(box); } questStrip.box = box;
   },
 };
 const questSheet = {

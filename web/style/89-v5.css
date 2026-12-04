@@ -104,7 +104,12 @@
 .qs-it .tl{font-size:13px;padding:0 .4em}
 .qs-it .pbar{width:54px;height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}.qs-it .pbar i{display:block;height:100%;background:linear-gradient(90deg,#8d5cf0,#c79cff)}
 #app.portrait #qStrip{top:calc(var(--bar,54px) + 4px);gap:4px;padding:4px 6px}#app.portrait #qStrip .qs-it.near,#app.portrait #qStrip .qs-it.tm{display:none}
-#app.compact:not(.portrait) #qStrip .qs-it.near{display:none}
+/* lying down: in the top bar itself, between the tabs and the purse (owner 12-05: over the cards it hid their heads) */
+#deskBar .sp{display:flex;justify-content:center;align-items:center;min-width:0}
+#deskBar #qStrip{position:static;translate:none;flex:none;height:38px;padding:3px 4px;gap:4px;background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.1)}
+#deskBar #qStrip .qs-it{padding:4px 9px;font-size:13px}#deskBar #qStrip .qs-it .rg{width:19px;height:19px}
+@media (max-width:1499px){#deskBar #qStrip .qs-it.near,#deskBar #qStrip .qs-it.tm{display:none}}
+#app.compact #deskBar #qStrip .qs-it.wk,#app.compact #deskBar #qStrip .qs-it.tm{display:none}
 #questSheet{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);animation:qs-in .2s ease-out}
 @keyframes qs-in{from{opacity:0}}
 #questSheet .qx{position:absolute;right:16px;top:14px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.5);cursor:pointer}
