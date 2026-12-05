@@ -380,6 +380,17 @@ function createAudio(isOn) {
       g.gain.setValueAtTime(0.55, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); o.connect(g); g.connect(ui); o.start(t); o.stop(t + 0.52);
       [2, 2.5, 3, 4, 5].forEach((r, k) => uiHit('note', 0.06, 9000, 0.3 + k * 0.05, r));
     },
+    // 돌파: a crack running through (k: which, each a little higher) - a dry snap
+    crack(k) { if (!ready()) return; uiHit('tick', 0.5, 2600 + 900 * (k | 0), 0, 0.55 + 0.12 * (k | 0)); uiHit('tick', 0.25, 9000, 0.012, 1.6); },
+    // 돌파: the card shattering - a glassy burst (bright filtered noise, falling), a low boom, high bells scattering after
+    shatter() {
+      if (!ready()) return; const t = ac.currentTime;
+      if (white) { const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = white; f.type = 'highpass'; f.frequency.setValueAtTime(5000, t); f.frequency.exponentialRampToValueAtTime(1800, t + 0.35);
+        g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); n.connect(f); f.connect(g); g.connect(ui); n.start(t); n.stop(t + 0.5); }
+      const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.5);
+      g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); o.connect(g); g.connect(ui); o.start(t); o.stop(t + 0.62);
+      [3.1, 4.3, 5.2, 6.7, 7.9, 9.4].forEach((r, k) => uiHit('note', 0.05, 11000, 0.03 + k * 0.045 + Math.random() * 0.02, r));
+    },
     // a rating lost: two soft notes falling (until div-down.wav comes)
     down() {
       if (!ready()) return; const t = ac.currentTime;

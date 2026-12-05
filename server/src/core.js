@@ -329,7 +329,7 @@ export class VaultCore {
     const pztries = this.sql.exec(`SELECT id, res, r, at FROM pztry ORDER BY at DESC LIMIT 30`).toArray();
     return { ok: true, me: Object.assign({}, me, { save: undefined }), since: this.get('since', 0), ledger: led, games, bought, pztries, admin: this.get('adminLog', []), fp: this.fpSummary() };
   }
-  adminGrant({ by, why, coin, dia, kind, id, dama, take, debug, pzr }) {
+  adminGrant({ by, why, coin, dia, kind, id, dama, take, debug, pzr, reup, refund }) {
     const note = `${String(by || 'admin').slice(0, 40)}${why ? ' · ' + String(why).slice(0, 80) : ''}`, did = [];
     // (all of it checked before any of it is done: a refusal leaves the account as it was)
     const v = dama != null && dama !== '' ? Math.round(+dama) : null;
@@ -338,6 +338,9 @@ export class VaultCore {
     // (a puzzle rating set by hand: { k: 'four' | 'pocket', r, rd } - the attempts and the stars stay as they are)
     const pk = pzr && ['four', 'pocket'].includes(pzr.k) ? pzr.k : null, pv = pk ? Math.round(+pzr.r) : null;
     if (pzr && (!pk || !Number.isFinite(pv) || pv < 100 || pv > 3500)) return { ok: false, why: 'bad puzzle rating' };
+    // (큐 강화 초기화 - owner 12-06: one cue's steps and 돌파, or every cue's ('*'); refund: what they cost given back)
+    const reCues = reup === '*' ? E.CUES.filter(c => this.upOf(c.id).some(Boolean) || this.bkOf(c.id)) : reup ? E.CUES.filter(c => c.id === reup) : [];
+    if (reup && reup !== '*' && !reCues.length) return { ok: false, why: 'no such item' };
     return this.tx(() => {
       const c = coin | 0, d = dia | 0;
       if (c || d) {
@@ -356,6 +359,16 @@ export class VaultCore {
       if (pk) {
         const was = this.get('pz:' + pk, null), rd = Number.isFinite(+pzr.rd) && +pzr.rd >= 30 && +pzr.rd <= 350 ? +pzr.rd : was ? was.rd : E.createPuzzles().RATE.RD0;
         this.set('pz:' + pk, Object.assign({ n: 0 }, was || {}, { r: pv, rd })); did.push(`puzzle ${pk} ${was ? was.r : '-'} -> ${pv}`);
+      }
+      if (reup) {
+        let rc = 0, rd = 0; const names = [];
+        for (const c of reCues) {
+          const u = this.upOf(c.id), lv = u[0] + u[1] + u[2], bk = this.bkOf(c.id); if (!lv && !bk) continue;
+          for (let k = 0; k < lv; k++) rc += E.upCost(c.rarity || 0, k);
+          if (bk) rd += E.ECONOMY.BREAK_DIA[c.rarity || 0];
+          this.set('up:' + c.id, [0, 0, 0]); this.set('bk:' + c.id, 0); names.push(`${c.id} +${lv}${bk ? ' 돌파' : ''}`);
+        }
+        if (names.length) { did.push(`reup ${names.join(' ')}`); if (refund && (rc || rd)) { this.pay(note + ' · 강화 초기화 환불', rc, rd); did.push(`refund coin ${rc} dia ${rd}`); } }
       }
       if (typeof debug === 'boolean' && debug !== !!this.get('debug')) { this.set('debug', debug); did.push(`debug ${debug ? 'on' : 'off'}`); }
       if (!did.length) return { ok: false, why: 'nothing to do' };

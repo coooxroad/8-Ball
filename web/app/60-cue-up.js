@@ -29,7 +29,7 @@ function cueUpBlock(q, S) {
   if (!bk && bc != null) {
     const r0 = q.rarity || 0, ob = ovrOf(upStat(q, up, true));
     brk = el('div', { class: 'up-brk' }, [el('b', { text: '돌파' }),
-      el('div', { class: 'br-r' }, [el('span', { class: 'rar r' + r0, text: rarName(r0) }), el('i', { text: '→' }), el('span', { class: 'rar r' + (r0 + 1), text: rarName(r0 + 1) })]),
+      el('div', { class: 'br-r' }, [el('span', { class: 'rar r' + r0, text: rarName(r0) }), el('i', { text: '→' }), el('span', { class: 'rar ' + rcls(r0 + 1), text: rarName(r0 + 1) })]),
       el('div', { class: 'br-o' }, [el('span', { text: 'OVR' }), el('s', { text: String(o0) }), el('i', { text: '→' }), el('b', { text: String(ob) })]),
       el('small', { text: '돌파하면 더 이상 강화할 수 없어요 · 나중에 특성이 붙어요' })]);
   }
@@ -40,7 +40,7 @@ function cueUpActs(q, wear) {
   const up = cueUp(q), lv = up[0] + up[1] + up[2], cost = upNext(q, lv) == null ? null : upCost(q.rarity || 0, lv);
   const bc = cost == null && !cueBk(q) ? breakCost(q, lv) : null;
   if (bc != null && net.on) {
-    const go = el('button', { class: 'up-go brk r' + Math.min(5, (q.rarity || 0) + 1) + ((prefs.wallet && prefs.wallet.dia || 0) < bc ? ' short' : ''), onclick: onTap(() => cueBreakGo(q, bc)) }, [el('b', { text: '돌파' }), el('span', { class: 'up-cost dia' }, [el('i'), document.createTextNode(bc.toLocaleString('ko-KR'))])]);
+    const go = el('button', { class: 'up-go brk ' + rcls((q.rarity || 0) + 1) + ((prefs.wallet && prefs.wallet.dia || 0) < bc ? ' short' : ''), onclick: onTap(() => cueBreakGo(q, bc)) }, [el('b', { text: '돌파' }), el('span', { class: 'up-cost dia' }, [el('i'), document.createTextNode(bc.toLocaleString('ko-KR'))])]);
     return dkActs(go, wear);
   }
   if (cost == null || !net.on) return null;
@@ -61,8 +61,61 @@ async function cueBreakGo(q, cost) {
   const ovr0 = cueOVR(q), r = await net.breakthrough(q.id);
   if (!r.ok) return toast(r.why === 'not enough' ? '보석 부족' : r.why, 'foul', 1800);
   const r0 = q.rarity || 0;
-  cueForge(q, 0, null, ovr0, cueOVR(q), { from: r0, to: Math.min(5, r0 + 1) });
+  cueBreakFx(q, r0, r0 + 1, ovr0, cueOVR(q));
   paintHome();
+}
+/* 돌파's own moment (owner 12-06: '돌파는 연출 더 다르게'): not the forge's strike but the card itself breaking open.
+   0-1.1 s the cue's card in its old rarity's frame, trembling harder, cracks running across it one after another with the
+   new rarity's light leaking through, a breath rising; 1.1 s it shatters - its pieces flung out spinning, a flash, a ring of
+   the new colour racing out, a pillar of light behind - and the card is there again in its new frame, bounced in; the
+   rarity tag on it flips over to its new name; then 'old → new' and the OVR rolling up under it. 시크릿 (궁극's): the new
+   card black and white, glitching. A tap: straight to the end (quiet); again: closed. */
+function cueBreakFx(q, from, to, o0, o1) {
+  const sec = to >= 6;
+  const face = (r, cls) => el('div', { class: 'cb-card ' + rcls(r) + ' ' + cls }, [el('i', { class: 'cb-bg' }), el('img', { class: 'cb-cue', src: `ui/cue-${q.id}.webp`, alt: '' }),
+    el('span', { class: 'cb-tag rar ' + rcls(r), text: rarName(r) }), el('b', { class: 'cb-nm', text: q.name })]);
+  const old = face(from, 'old'), neu = face(to, 'new' + (sec ? ' sec' : ''));
+  // the cracks: jagged lines out from near the middle, drawn in turn
+  const W = 240, H = 360, cracks = [];
+  for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + Math.random() * 0.5; let x = W / 2 + (Math.random() - 0.5) * 30, y = H * 0.45 + (Math.random() - 0.5) * 40, d = `M${x.toFixed(0)},${y.toFixed(0)}`;
+    for (let j = 0; j < 5; j++) { const b = a + (Math.random() - 0.5) * 0.9, l = 22 + Math.random() * 30; x += Math.cos(b) * l; y += Math.sin(b) * l; d += ` L${x.toFixed(0)},${y.toFixed(0)}`; } cracks.push(d); }
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'cb-cracks');
+  svg.innerHTML = cracks.map((d, k) => `<path d="${d}" pathLength="1" style="animation-delay:${k < 3 ? 0.3 + k * 0.03 : k < 5 ? 0.6 + (k - 3) * 0.03 : 0.85 + (k - 5) * 0.03}s"/>`).join('');
+  old.appendChild(svg);
+  // the pieces: the old card cut on a jittered 3 x 4 grid, each a copy clipped to its piece
+  const P = [], gx = 3, gy = 4, pt = (i, j) => [i === 0 || i === gx ? i / gx * 100 : (i + (Math.random() - 0.5) * 0.5) / gx * 100, j === 0 || j === gy ? j / gy * 100 : (j + (Math.random() - 0.5) * 0.5) / gy * 100];
+  const G = []; for (let j = 0; j <= gy; j++) { G.push([]); for (let i = 0; i <= gx; i++) G[j].push(pt(i, j)); }
+  const shards = el('div', { class: 'cb-shards' });
+  for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) { const c = [G[j][i], G[j][i + 1], G[j + 1][i + 1], G[j + 1][i]], cx = c.reduce((a, p) => a + p[0], 0) / 4, cy = c.reduce((a, p) => a + p[1], 0) / 4;
+    const sh = face(from, 'shard'); sh.style.clipPath = `polygon(${c.map(p => p[0].toFixed(1) + '% ' + p[1].toFixed(1) + '%').join(',')})`; sh.dataset.dx = (cx - 50) * (5 + Math.random() * 4); sh.dataset.dy = (cy - 50) * (4 + Math.random() * 4) - 60; shards.appendChild(sh); P.push(sh); }
+  const ov = el('b', { text: String(o0) });
+  const box = el('div', { id: 'cueBreak', class: 'charge ' + rcls(to), role: 'dialog', 'aria-label': '돌파' }, [el('i', { class: 'cb-rays' }), el('i', { class: 'cb-pillar' }), el('i', { class: 'cb-ring' }),
+    el('div', { class: 'cb-stage' }, [neu, old, shards]), el('i', { class: 'cb-flash' }),
+    el('div', { class: 'cb-chg' }, [el('span', { class: 'rar ' + rcls(from), text: rarName(from) }), el('i', { text: '→' }), el('span', { class: 'rar big ' + rcls(to), text: rarName(to) }), el('span', { class: 'cb-sep' }), el('span', { class: 'cb-k', text: 'OVR' }), el('s', { text: String(o0) }), el('i', { text: '→' }), ov]),
+    el('div', { class: 'cb-eng', text: sec ? '시크릿 — 이 큐의 강화는 여기까지' : `${rarName(to)} 등급이 되었어요 — 이 큐의 강화는 여기까지` }), el('small', { class: 'cb-tap', text: '탭하면 닫혀요' })]);
+  const timers = [], later = (ms, f) => timers.push(setTimeout(f, ms));
+  let hit = false;
+  const roll = quiet => { if (quiet) { ov.textContent = o1; return; } const t0 = performance.now(); let last = o0;
+    const f = () => { if (!box.isConnected) return; const p = Math.min(1, (performance.now() - t0) / 500), v = Math.round(o0 + (o1 - o0) * (1 - Math.pow(1 - p, 3))); if (v !== last) { last = v; ov.textContent = v; SND.count(p); }
+      if (p < 1) requestAnimationFrame(f); else ov.animate([{ transform: 'scale(1.6)', color: '#fff' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,1.5,.4,1)' }); }; requestAnimationFrame(f); };
+  const shatter = quiet => {
+    if (hit) return; hit = true; timers.forEach(clearTimeout); timers.length = 0;
+    box.classList.remove('charge'); box.classList.add('hit', ...(quiet ? ['quiet'] : []));
+    if (!quiet) {
+      SND.shatter(); buzz(60, 255);
+      P.forEach(sh => sh.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${sh.dataset.dx}px,${sh.dataset.dy}px) rotate(${(Math.random() - 0.5) * 220}deg) scale(.7)`, opacity: 0 }], { duration: 700 + Math.random() * 300, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' }));
+      neu.animate([{ transform: 'scale(1.3)', filter: 'brightness(3)' }, { transform: 'scale(.95)', filter: 'brightness(1.2)', offset: 0.55 }, { transform: 'none', filter: 'none' }], { duration: 620, easing: 'cubic-bezier(.2,1.3,.4,1)' });
+      box.animate([{ transform: 'none' }, { transform: 'translate(14px,-8px)' }, { transform: 'translate(-10px,7px)' }, { transform: 'translate(5px,-3px)' }, { transform: 'none' }], { duration: 400, easing: 'ease-out' });
+      later(380, () => SND.line(4)); later(700, () => roll(false));
+    } else roll(true);
+    timers.push(setTimeout(end, quiet ? 2600 : 4400));
+  };
+  const end = () => { if (!box.isConnected) return; timers.forEach(clearTimeout); box.classList.add('out'); setTimeout(() => box.remove(), 300); };
+  box.addEventListener('pointerdown', e => { e.preventDefault(); if (!hit) shatter(true); else end(); });
+  document.body.appendChild(box);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return shatter(true);
+  SND.rise(1.1); [300, 600, 850].forEach((ms, k) => later(ms, () => { SND.crack(k); buzz(8 + k * 6, 80 + k * 50); }));
+  later(1100, () => shatter(false));
 }
 /* the moment it is done (12-05 - owner: '강화 연출도 이참에 고치고'): a charge, the strike, then what it gave.
    0-.9 s the cue slides in dim, trembling harder, light running along the whole of it faster and faster, a breath rising

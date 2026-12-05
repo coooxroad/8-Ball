@@ -75,7 +75,7 @@ const hashOf = async key => hex(new Uint8Array(await crypto.subtle.digest('SHA-2
    ADMIN_EMAILS_SHA256 (wrangler.toml: SHA-256 of each address, lower case - the address itself is not in the code).
    POST /v1/admin/find  { q }                          accounts by name or id (the directory lobby: vault.js listed)
    POST /v1/admin/view  { acct }                       one account: balances, rating, items, ledger, recent games
-   POST /v1/admin/grant { acct, coin, dia, kind, id, take, dama, debug, pzr, why }   give or take; set the rating (pzr: { k, r } a
+   POST /v1/admin/grant { acct, coin, dia, kind, id, take, dama, debug, pzr, reup, refund, why }   give or take; set the rating (pzr: { k, r } a
                                                        puzzle rating); debug mode on or off (core.js adminGrant)
    POST /v1/admin/puzzles { op, ... }                  the puzzles: list, get, set, reset, off, batch, cfg, log (puzzlebook-core.js admin)
    POST /v1/admin/games { acct, room?, before?, limit? }   the account's ranked games kept 90 days (core.js adminGames): a list, or one whole

@@ -380,7 +380,10 @@ AGENTS.md는 "코드를 어떻게 고치나"를, 이 파일은 "이 소유자와
 - 큐 돌파(12-05): +5 뒤 한 번, 보석(`ECONOMY.BREAK_DIA` 일반 30·희귀 60·에픽 100·전설 160·신화 240, 궁극 없음).
   등급 한 칸 위로 보임(`rarOf` - 내 장비 카드 테두리·희귀도 줄, 목록 묶음은 원래 등급에 그대로), 주력·둘째 능력치 +1씩
   (`breakAdd`, OVR 약 +2~3), 이후 강화 없음. 서버 `core.js breakthrough`·`/v1/break`·`me().bks`, 랭킹 방은 `gear.bk` →
-  `log.bks` → `check.js vMax`. 연출은 `cueForge(..., { from, to })`('돌파' 도장). 특성은 나중 업데이트.
+  `log.bks` → `check.js vMax`. 특성은 나중 업데이트.
+  12-06: 궁극도 돌파(보석 400) → **시크릿**(`rarOf` 6, `rcls(6)` = 'r5 sec' - 궁극 카드에 시크릿 모양, 74-shop-cards.css의 `.sec`).
+  내 장비에서 돌파한 등급 줄로 옮겨 묶음. 연출은 강화와 다른 `cueBreakFx`(카드에 금 → 산산조각 → 새 테두리 카드, 링·빛기둥,
+  등급 태그 뒤집힘; 소리 `SND.crack`·`SND.shatter`). 어드민 '큐 강화 초기화'(한 큐/모든 큐, 환불 선택 - `adminGrant reup/refund`).
 - 보상 연출 소리(12-05, 소유자: '효과음 돌려먹기 그만'): `SND.line(i)` 영수증 줄(음계 한 칸씩), `count(k)` 숫자 굴림 틱, `bonus(i,big)` 보너스 쾅+종,
   `total()` 합계 쿵, `rise(d)` 강화 충전 숨, `ring()` 강화 쇳소리. 진동은 `buzz(ms,amp)`(50-rise.js) → APK `CueAndroid.buzz`(VIBRATE 권한).
   `tap`·`good`을 새 연출에 다시 쓰지 말 것. 합성이 어려운 소리는 `tasks/gpt-sounds-12.md` 콘셉트로 소유자가 GPT 에셋을 준다.

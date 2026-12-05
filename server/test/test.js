@@ -1049,7 +1049,11 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
     ok(b1.ok && v.me().dia === d0 - X.BREAK_DIA[2] && v.me().bks.includes(cue.id), `돌파: paid in diamonds by rarity (${b1.cost})`);
     ok(!v.breakthrough({ req: req(), id: cue.id }).ok && !v.upgrade({ req: req(), id: cue.id }).ok, '돌파: once, and no step after');
     const s0 = E.upStat(cue, u5), s1 = E.upStat(cue, u5, true), add = E.UP_STATS.reduce((a, k) => a + s1[k] - s0[k], 0);
-    ok(add === X.BREAK_PTS && E.breakCost({ rarity: 5 }, 5) == null, `돌파: ${X.BREAK_PTS} points more; 궁극 never`); }
+    ok(add === X.BREAK_PTS && E.breakCost({ rarity: 5 }, 5) === X.BREAK_DIA[5] && E.breakCost({ rarity: 5 }, 4) == null, `돌파: ${X.BREAK_PTS} points more; 궁극 too (시크릿)`); }
+  // (admin 큐 강화 초기화, owner 12-06: steps and 돌파 off, what they cost given back)
+  { const c0 = v.me().coin, d0 = v.me().dia, r = v.adminGrant({ by: 't', reup: cue.id, refund: true }), paid = [0, 1, 2, 3, 4].reduce((a, k) => a + E.upCost(2, k), 0);
+    ok(r.ok && !v.upOf(cue.id).some(Boolean) && !v.bkOf(cue.id) && v.me().coin === c0 + paid && v.me().dia === d0 + X.BREAK_DIA[2], `admin: 강화 초기화 with refund (${paid})`);
+    ok(!v.adminGrant({ by: 't', reup: '*' }).ok, 'admin: nothing to reset, nothing done'); }
   // (12-05) an account from before: its picked points put on the path, 다시 나누기 paid back
   const fx = vault(); fx.init('fx'); fx.give('cue', cue.id); fx.set('up:' + cue.id, [0, 0, 0].map((x, j) => j === o[2] ? 2 : 0)); fx.set('upv', 1);
   fx.sql.exec(`INSERT INTO ledger (at, what, coin, dia) VALUES (?, ?, ?, 0)`, Date.now(), 'regroup ' + cue.id, -X.UP_REDO);

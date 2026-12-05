@@ -162,6 +162,14 @@
         <div class="row" style="margin-top:10px"><button class="go">설정</button></div>
       </form>
 
+      <form class="card" id="reupForm">
+        <h2>큐 강화 초기화</h2>
+        <label class="small">큐 (강화·돌파한 것만)</label><select id="fReup"></select>
+        <label class="debug" style="margin-top:8px"><input type="checkbox" id="fRefund" checked> <b>쓴 코인·다이아 돌려주기</b></label>
+        <label class="small">사유</label><input id="fWhy4" maxlength="80" placeholder="예: 테스트">
+        <div class="row" style="margin-top:10px"><button class="warn">초기화</button></div>
+      </form>
+
       <div class="card">
         <h2>보유 아이템 (구매·지급)</h2>
         <div class="tags" id="owned"></div>

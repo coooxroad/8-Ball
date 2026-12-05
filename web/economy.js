@@ -83,9 +83,9 @@ const ECONOMY = {
      (UP_REDO: what '다시 나누기' cost until 12-05 - paid back once: server/src/core.js upFix) */
   UP_MAX: 5, UP_COST: [300, 700, 1500, 3000, 6000], UP_MULT: [0.5, 1, 1.5, 2, 2.5, 3], UP_REDO: 500, UP_V: 2,
   /* 큐 돌파 (owner 12-05): after +5, once - the cue a rarity up (its look: frame, colour), BREAK_PTS points more on its
-     stats (its main, then its second: OVR a little up), and no more steps. Paid in diamonds by the cue's own rarity (궁극:
-     none - nothing above it). Traits come with a later update. */
-  BREAK_DIA: [30, 60, 100, 160, 240], BREAK_PTS: 2,
+     stats (its main, then its second: OVR a little up), and no more steps. Paid in diamonds by the cue's own rarity; 궁극
+     broken through is 시크릿 (owner 12-06). Traits come with a later update. */
+  BREAK_DIA: [30, 60, 100, 160, 240, 400], BREAK_PTS: 2,
 };
 // a ranked game's rules, the same for everyone (the app plays them; the server's room plays them again)
 /* games not open yet (owner 11-20: 스누커 - debug accounts only, a lock and '곧 출시' for the rest): the app locks their
@@ -241,7 +241,7 @@ const upStep = (cue, u, n) => { const o = upOrder(cue), want = o[UP_PATH[n]]; fo
 const upAt = (cue, lv) => { const u = [0, 0, 0]; for (let n = 0; n < Math.min(lv | 0, ECONOMY.UP_MAX); n++) { const k = upStep(cue, u, n); if (k == null) break; u[k]++; } return u; };
 const upNext = (cue, lv) => lv >= ECONOMY.UP_MAX ? null : upStep(cue, upAt(cue, lv), lv | 0);
 // 큐 돌파: its price (null: 궁극, or not at +5 yet), and the points it adds on top of the steps (each where there is room)
-const breakCost = (cue, lv) => !cue || (cue.rarity || 0) >= 5 || (lv | 0) < ECONOMY.UP_MAX ? null : ECONOMY.BREAK_DIA[cue.rarity || 0];
+const breakCost = (cue, lv) => !cue || (lv | 0) < ECONOMY.UP_MAX ? null : ECONOMY.BREAK_DIA[cue.rarity || 0];
 function breakAdd(cue, up) {
   const u = (Array.isArray(up) ? up : [0, 0, 0]).slice(), o = upOrder(cue); let n = 0;
   for (const k of [o[0], o[1], o[2], o[0], o[1], o[2]]) { if (n >= ECONOMY.BREAK_PTS) break; if (upRoom(cue, u, k)) { u[k]++; n++; } }

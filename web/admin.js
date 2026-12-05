@@ -122,6 +122,9 @@ function show(v) {
   $('#sSince').textContent = v.since ? new Date(v.since).toLocaleDateString('ko-KR') : '-'; $('#fDama').value = m.dama;
   $('#fDebug').checked = !!m.debug;
   const rar = (k, id) => ((catalog.items[k] || []).find(q => q.id === id) || {}).rarity || 0;
+  // 큐 강화 초기화: the cues with steps or 돌파 on them, and 'all'
+  { const ups = v.me.ups || {}, bks = v.me.bks || [], ids = Object.keys(ups).filter(id => (ups[id] || []).some(Boolean)).concat(bks).filter((x, i, a) => a.indexOf(x) === i);
+    $('#fReup').innerHTML = ids.length ? `<option value="*">모든 큐 (${ids.length})</option>` + ids.map(id => `<option value="${esc(id)}">${esc(itemName('cue', id))} · +${(ups[id] || [0, 0, 0]).reduce((a, b) => a + b, 0)}${bks.includes(id) ? ' · 돌파' : ''}</option>`).join('') : '<option value="">강화한 큐 없음</option>'; }
   $('#owned').innerHTML = v.bought.length ? v.bought.map(b => `<span class="tag r${rar(b.kind, b.id)}" title="${when(b.at)}">${KIND_KO[b.kind] || b.kind} · ${esc(itemName(b.kind, b.id))}</span>`).join('') : '<span class="muted">없음 (기본 아이템만)</span>';
   const sign = n => n ? `<span class="${n > 0 ? 'plus' : 'minus'}">${n > 0 ? '+' : ''}${num(n)}</span>` : '';
   $('#ledger').innerHTML = '<tr><th>때</th><th>내용</th><th>코인</th><th>다이아</th></tr>' + v.ledger.map(l => `<tr><td>${when(l.at)}</td><td>${esc(l.what)}</td><td>${sign(l.coin)}</td><td>${sign(l.dia)}</td></tr>`).join('');
@@ -163,6 +166,10 @@ $('#pzrForm').onsubmit = e => {
   e.preventDefault(); const k = $('#fPzK').value, r = Math.round(+$('#fPzR').value);
   if (!Number.isFinite(r) || !$('#fPzR').value) return toast('레이팅을 입력하세요', 'bad');
   grant({ pzr: { k, r }, why: '퍼즐 레이팅' }, `${k === 'four' ? '4구' : '포켓'} 퍼즐 레이팅 ${num(r)}로 설정`).then(() => { $('#fPzR').value = ''; });
+};
+$('#reupForm').onsubmit = e => {
+  e.preventDefault(); const reup = $('#fReup').value, refund = $('#fRefund').checked; if (!reup) return;
+  grant({ reup, refund, why: $('#fWhy4').value || '큐 강화 초기화' }, `${reup === '*' ? '모든 큐' : `큐 '${itemName('cue', reup)}'`} 강화·돌파 초기화${refund ? ' (환불)' : ''}`);
 };
 $('#damaForm').onsubmit = e => {
   e.preventDefault(); const dama = Math.round(+$('#fDama').value);
