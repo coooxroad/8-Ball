@@ -330,6 +330,40 @@ function createAudio(isOn) {
       roll.k = k;
       roll.g.gain.setTargetAtTime(0.03 * Math.sqrt(k), t, 0.08); roll.bp.frequency.setTargetAtTime(200 + 260 * k, t, 0.12);
     },
+    /* (12-05, the receipt and 큐 강화 - owner: '효과음 돌려먹기 너무 많이 함': their own few, made here, quiet) */
+    // a pay line set down: a soft wooden tick, a step up the scale each line (i: its place in the receipt)
+    line(i) { if (!ready()) return; const r = Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, i | 0)] / 12); uiHit('tick', 0.16, 4200, 0, 0.9 * r); },
+    // the count rolling up: the lightest tick, now and then (the caller keeps it sparse)
+    count(k) { if (!ready()) return; uiHit('tick', 0.05, 7000, 0, 1.7 + 0.5 * Math.min(1, k || 0)); },
+    // a bonus slammed down: a low knock and a bright bell on the scale, higher for each - the big ones a shimmer above
+    bonus(i, big) {
+      if (!ready()) return; const t = ac.currentTime, f = 523.25 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14][Math.min(6, i | 0)] / 12);
+      const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.14);
+      g.gain.setValueAtTime(big ? 0.55 : 0.38, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.connect(g); g.connect(ui); o.start(t); o.stop(t + 0.22);
+      for (const [m, a, d] of [[1, 0.13, 0.9], [2.01, 0.05, 0.5], [3.02, 0.025, 0.3]]) { const b = ac.createOscillator(), h = ac.createGain(); b.type = 'sine'; b.frequency.value = f * m;
+        h.gain.setValueAtTime(0.0001, t); h.gain.exponentialRampToValueAtTime(a, t + 0.006); h.gain.exponentialRampToValueAtTime(0.0001, t + d); b.connect(h); h.connect(ui); b.start(t); b.stop(t + d + 0.02); }
+      if (big) [1.5, 2, 2.5, 3, 4].forEach((r, k) => uiHit('note', 0.07, 9000, 0.05 + k * 0.035, r));
+    },
+    // the sum set down: a deep round boom under a bright chord
+    total() {
+      if (!ready()) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.35);
+      g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); o.connect(g); g.connect(ui); o.start(t); o.stop(t + 0.52);
+      [1, 1.26, 1.5, 2].forEach(r => uiHit('note', 0.1, 8000, 0.01, r * 1.5));
+    },
+    // a rising breath before a moment (큐 강화's charge): filtered noise swelling up over d seconds
+    rise(d) {
+      if (!ready() || !white) return; const t = ac.currentTime, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      n.buffer = white; n.loop = true; f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(3600, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + d * 0.9); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.05);
+      n.connect(f); f.connect(g); g.connect(ui); n.start(t); n.stop(t + d + 0.1);
+    },
+    // metal struck (큐 강화's moment): a bright ring with a short low knock under it
+    ring() {
+      if (!ready()) return; const t = ac.currentTime;
+      for (const [f, a, d] of [[1318, 0.12, 1.1], [1976, 0.06, 0.8], [2793, 0.04, 0.5], [3520, 0.02, 0.35]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(a, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(ui); o.start(t); o.stop(t + d + 0.02); }
+      uiHit('tick', 0.4, 1200, 0, 0.5);
+    },
     tap() { uiHit('tick', 0.22, 5000, 0, 1); },
     // the fine-aim dial: one soft detent click per ridge, pitched up a little the faster it is rolled
     dial(speed) { uiHit('tick', 0.09, 2600, 0, 1.25 + Math.min(0.5, speed || 0)); },

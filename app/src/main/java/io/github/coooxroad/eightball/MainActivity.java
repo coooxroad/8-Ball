@@ -7,6 +7,8 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -115,6 +117,19 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void googleSignIn(String clientId) {
             runOnUiThread(() -> signInWithGoogle(clientId));
+        }
+
+        /** A short buzz at a reward's moments (web/app/50-rise.js buzz), ms long, 1-255 strong. */
+        @JavascriptInterface
+        public void buzz(int ms, int amp) {
+            try {
+                Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator()) return;
+                int a = Math.max(1, Math.min(255, amp));
+                v.vibrate(VibrationEffect.createOneShot(Math.max(5, Math.min(200, ms)), v.hasAmplitudeControl() ? a : VibrationEffect.DEFAULT_AMPLITUDE));
+            } catch (RuntimeException e) {
+                // (no buzz here)
+            }
         }
     }
 

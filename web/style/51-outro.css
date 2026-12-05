@@ -128,3 +128,7 @@
 #rise .rs-line.b-unlucky{--bc:#8fb0c8;--bm:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M7%2017a5%205%200%201%201%201-9.9A6%206%200%200%201%2019.5%209%204%204%200%200%201%2018%2017z'/%3E%3C/svg%3E")}
 #rise .rs-line.b-close{--bc:#c9a35a;--bm:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M12%203a9%209%200%201%200%200%2018zM13.5%203.1v17.8a9%209%200%200%200%200-17.8z'/%3E%3C/svg%3E")}
 #rise .rs-line.bn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* (12-05: the sum rolling up under the lines, dim until it is set down; a big bonus's flash) */
+#rise .rs-line.tot:not(.set) b{opacity:.7;font-size:calc(40px*var(--u))}
+#rise .rs-line.tot:not(.set) i{opacity:.7}
+#rise .rs-flash{position:fixed;inset:0;background:radial-gradient(circle at 70% 50%,#fff6d8,rgba(255,220,140,.4) 45%,transparent 75%);pointer-events:none;z-index:5;opacity:0}

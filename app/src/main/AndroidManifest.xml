@@ -3,6 +3,8 @@
 
     <!-- the server (wallet, ranked games, friends' rooms) and Google sign-in -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- (a short buzz at a reward's big moments - web/app/50-rise.js buzz; a normal permission, never asked) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:allowBackup="true"

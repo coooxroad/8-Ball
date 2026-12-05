@@ -20,6 +20,8 @@ function bonusGoal(id) {
   if (!a || c == null || c >= a.need) return null;
   return `도전과제 ${Math.min(a.need, c + 1)}/${a.need}`;
 }
+// a short buzz on a phone (APK: android.permission.VIBRATE) at a reward's moments - off with prefs.vib false
+const buzz = (ms, amp = 160) => { try { if (prefs.vib === false) return; const A = window.CueAndroid; if (A && A.buzz) A.buzz(ms, amp); else if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* (none here) */ } };
 const rise = {
   box: null, raf: 0, t: 0, done: null, end: 3.4,
   run(o, done) {
@@ -33,7 +35,9 @@ const rise = {
     const box = rise.box = el('div', { id: 'rise', style: `--u:${u.toFixed(3)}` }, [el('i', { class: 'shade' }), el('i', { class: 'rs-rays' }), el('div', { class: 'rs-bits' }),
       el('div', { class: 'rs-mid' }, [name, el('div', { class: 'rs-ringbox' }, [ring, dv]), el('div', { class: 'rs-val' }, num), pips, left]),
       pay ? lines : null, o.coins ? purse : null, el('small', { class: 'rs-tap', text: '탭하면 넘어가요' })]);
-    box.addEventListener('pointerdown', e => { e.preventDefault(); rise.t = Math.max(rise.t, rise.end - 0.1); });
+    // (a tap anywhere: the first straight to where it all ends up - every line down, the sum - quietly; the next goes on.
+    // owner 12-05)
+    box.addEventListener('pointerdown', e => { e.preventDefault(); if (!rise.skipped && rise.t < rise.settle) { rise.skipped = true; rise.t = rise.settle; } else rise.t = Math.max(rise.t, rise.end - 0.1); });
     document.body.appendChild(box);
     const S = Math.round(250 * u), dpr = Math.min(2, devicePixelRatio || 1); ring.width = ring.height = Math.round(S * dpr); ring.style.width = ring.style.height = S + 'px';
     const g = ring.getContext('2d'); g.scale(dpr, dpr);
@@ -46,9 +50,16 @@ const rise = {
     // the coins' lines (경제 v5), each in turn after the ring
     const steps = !pay ? [] : [['승리 기본', pay.base], [`${A.name} ×${(ECONOMY.TIER_MULT[A.i] || 1).toFixed(1)}`, pay.tier], pay.streak ? [`${Math.round(pay.sb * 100)}% 연승`, pay.streak, 'fire'] : null, pay.jm > 1 ? [`대박 ×${pay.jm}!`, pay.jack, 'jack'] : null, ...(pay.bonus || []).map(x => [`${BONUS_NAMES[x.id] || x.id} +${x.pct}%`, x.coins, 'bn b-' + x.id, bonusGoal(x.id)])].filter(q => q && (q[1] || q[2]));
     if (!pay && !gain) steps.length = 0;
-    const ringEnd = rise.at(o, 0).up ? 2.5 : 1.9, payAt = ringEnd + 0.2, step = 0.45;
-    rise.end = (pay ? payAt + steps.length * step + 1.4 : ringEnd + 1.5);
-    let t0 = performance.now(), coinsAt = 0, burstAt = 0, shownLines = 0, lastName = '';
+    /* (12-05 - owner: '연출이 아쉽다, 쾌감이 없어'; Balatro's way, in our tone: each line set down a step up the scale; the
+       sum under them rolling up as they come; a bonus slammed down - the bigger, the harder the shake (it says how big
+       before the number does), the big ones (+20% and more) a stop, a flash and the rain; then the sum boomed down and
+       into the purse) */
+    const ringEnd = rise.at(o, 0).up ? 2.5 : 1.9, payAt = ringEnd + 0.2, bigOf = q => q && q[2] && q[2].startsWith('bn') && (pay.bonus.find(x => 'bn b-' + x.id === q[2]) || {}).pct >= 20;
+    const at = []; { let x = payAt; for (const q of steps) { at.push(x); x += q[2] && q[2].startsWith('bn') ? (bigOf(q) ? 0.85 : 0.55) : 0.32; } at.push(x); }
+    const totAt = at[steps.length] + 0.1, flyAt0 = totAt + 0.55;
+    rise.settle = pay ? flyAt0 : ringEnd; rise.skipped = false;
+    rise.end = (pay ? flyAt0 + 1.3 : ringEnd + 1.5);
+    let t0 = performance.now(), coinsAt = 0, burstAt = 0, shownLines = 0, lastName = '', sum = null, target = 0, shownSum = 0, lastN = -1, tickAt = 0, nBonus = 0, summed = 0, lastF = t0;
     rise.t = 0;
     const frame = () => {
       if (!rise.box) return;
@@ -86,16 +97,39 @@ const rise = {
         for (let x = 0; x <= Bz; x += 3) g.lineTo(bx + x, level + Math.sin(x / Bz * 9 + t * 3.1) * amp + Math.sin(x / Bz * 4 - t * 1.7) * amp * 0.6);
         g.lineTo(bx + Bz, by + Bz + 2); g.closePath(); g.clip(); g.drawImage(nextBall, bx, by, Bz, Bz); g.restore();
       }
-      // the coins: their lines one by one (경제 v5), then all of it up into the purse
+      // the coins: their lines one by one (경제 v5), the sum under them, then all of it up into the purse
       if (pay) {
-        while (shownLines < steps.length && t > payAt + shownLines * step) {
+        if (t > payAt && !sum) { sum = el('div', { class: 'rs-line tot' }, [el('i'), el('b', { text: '0' })]); lines.appendChild(sum); }
+        while (shownLines < steps.length && t > at[shownLines]) {
           const [k, v, cls, goal] = steps[shownLines++], row = el('div', { class: 'rs-line' + (cls ? ' ' + cls : '') }, [cls === 'fire' ? fireTag(Math.round(pay.sb / ECONOMY.STREAK_STEP) + ECONOMY.STREAK_FROM - 1) : null, cls && cls.startsWith('bn') ? el('i', { class: 'bi' }) : null, el('span', { text: k }), goal ? el('small', { class: 'bg', text: goal }) : null, el('b', { text: (v >= 0 ? '+' : '') + v.toLocaleString('ko-KR') })]);
-          lines.appendChild(row); SND.tap();
-          if (cls === 'jack' || (cls && cls.startsWith('bn') && !box.classList.contains('jack'))) { box.classList.add('jack'); rise.rain(box); SND.good(); }   // (경기 보너스: the rain once, at its first line)
+          lines.insertBefore(row, sum); target += v || 0;
+          const bn = cls && cls.startsWith('bn'), big = bn && bigOf(steps[shownLines - 1]), quiet = rise.skipped;
+          if (!quiet) {
+            if (bn) {
+              // slammed down: in big, the shake as big as the bonus, the bell a step higher each time
+              const pct = (pay.bonus.find(x => 'bn b-' + x.id === cls) || {}).pct || 10, m = Math.min(12, 2 + pct / 5);
+              row.animate([{ transform: 'scale(1.45)', opacity: 0, filter: 'brightness(2)' }, { transform: 'scale(.94)', opacity: 1, offset: 0.55 }, { transform: 'none', filter: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,1.3,.4,1)' });
+              box.animate([{ transform: 'none' }, { transform: `translate(${m}px,${-m * 0.6}px)` }, { transform: `translate(${-m * 0.8}px,${m * 0.5}px)` }, { transform: `translate(${m * 0.4}px,${-m * 0.2}px)` }, { transform: 'none' }], { duration: 260 + m * 12, easing: 'ease-out' });
+              SND.bonus(nBonus++, big); buzz(big ? 40 : 14, big ? 255 : 90);
+              if (big) { const fl = box.appendChild(el('i', { class: 'rs-flash' })); fl.animate([{ opacity: 0.55 }, { opacity: 0 }], { duration: 380, fill: 'forwards' }).finished.then(() => fl.remove()); }
+              if (!box.classList.contains('jack')) { box.classList.add('jack'); rise.rain(box, big ? 26 : 12); }
+              else if (big) rise.rain(box, 14);
+            } else { row.animate([{ transform: 'translateX(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,1,.4,1)' }); SND.line(shownLines - 1); }
+            if (cls === 'jack') { box.classList.add('jack'); rise.rain(box); SND.good(); }
+            sum.animate([{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 200 });
+          }
         }
-        if (shownLines === steps.length && t > payAt + steps.length * step && !lines.querySelector('.tot')) lines.appendChild(el('div', { class: 'rs-line tot' }, [el('i'), el('b', { text: pay.total.toLocaleString('ko-KR') })]));
+        // the sum rolling up to what the lines say so far (a light tick now and then), set down with a boom at the end
+        if (sum) {
+          if (rise.skipped) shownSum = target; else shownSum += (target - shownSum) * Math.min(1, 9 * (now - lastF) / 1000) + Math.sign(target - shownSum) * 0.5;
+          if (Math.abs(target - shownSum) < 1) shownSum = target;
+          const n = Math.round(shownSum); if (n !== lastN) { if (!rise.skipped && now - tickAt > 55) { tickAt = now; SND.count(n / Math.max(1, pay.total)); } lastN = n; sum.querySelector('b').textContent = n.toLocaleString('ko-KR'); }
+          if (t > totAt && !summed) { summed = 1; shownSum = target = pay.total; sum.querySelector('b').textContent = pay.total.toLocaleString('ko-KR'); sum.classList.add('set');
+            if (!rise.skipped) { SND.total(); buzz(28, 200); sum.animate([{ transform: 'scale(1.5)', filter: 'brightness(1.8)' }, { transform: 'scale(.96)', offset: 0.6 }, { transform: 'none', filter: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,1.4,.4,1)' }); } }
+        }
       }
-      const flyAt = pay ? payAt + steps.length * step + 0.2 : ringEnd;
+      lastF = now;
+      const flyAt = pay ? flyAt0 : ringEnd;
       if (o.coins && t > flyAt && !coinsAt) { coinsAt = 1; purse.classList.add('on'); rise.coins(box, pay ? lines : ring, purse, o.coins); }
       if (t > rise.end) return rise.finish();
       rise.raf = requestAnimationFrame(frame);
@@ -113,9 +147,9 @@ const rise = {
         { duration: 1300 + Math.random() * 700, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'forwards' });
     }
   },
-  // coins raining (a jackpot)
-  rain(box) {
-    for (let i = 0; i < 34; i++) {
+  // coins raining (a bonus; n: how many)
+  rain(box, n = 34) {
+    for (let i = 0; i < n; i++) {
       const c = el('i', { class: 'rs-coin rain', style: `left:${(Math.random() * 100).toFixed(1)}vw` }); box.appendChild(c);
       c.animate([{ transform: `translateY(-10vh) rotate(${Math.random() * 90}deg)` }, { transform: `translateY(110vh) rotate(${360 + Math.random() * 360}deg)` }], { duration: 1200 + Math.random() * 900, delay: Math.random() * 500, easing: 'cubic-bezier(.4,0,1,1)', fill: 'both' });
     }
