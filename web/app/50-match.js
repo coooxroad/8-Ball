@@ -6,6 +6,7 @@
 const dbgAutoP = { r: null, p: null };
 function dbgAuto() {
   if (!net.debug || !prefs.dbgAuto || !game || !game.aiPlan || !game.aiPlan.personaFor) return null;
+  // (prefs.dbgAuto: true / 'rating' - a person of a rating; 'perfect' - 100%: a shot that comes off, 40-shot.js perfectAsk)
   const o = match.ctx.online; if (o && (o.watch || !ranked.ours(o))) return null;
   const r = Math.max(100, Math.min(2600, +prefs.dbgAutoR || 1100));
   if (dbgAutoP.r !== r) { dbgAutoP.r = r; dbgAutoP.p = game.aiPlan.personaFor(r, Math.random, {}, true); }
@@ -13,6 +14,7 @@ function dbgAuto() {
   if (!game.personas) game.personas = [null, null]; else game.personas = game.personas.slice();
   game.personas[me] = P;
   game.levels = me ? [other, P.level] : [P.level, other];
+  if (prefs.dbgAuto === 'perfect') { const o = { masse: !!prefs.dbgMasse, spin: prefs.dbgSpin !== false, cush: +prefs.dbgCush || 0 }; return { think: 0.3, showSpin: true, plan: a => ranked.planOf(perfectAsk(a, o), false) }; }
   return { think: 0.5, showSpin: true, ai: true, plan: a => ranked.planOf(aiAsk(a), false) };
 }
 

@@ -61,12 +61,20 @@ function sheetDebug() {
     // (the puzzles' tables, each built round its outline: tables.js TABLE_OUTLINES - played on in free practice too)
     el('div', { class: 'lab', text: '퍼즐 테이블 (자유 연습)' }),
     el('div', { class: 'seg wrap' }, TABLE_OUTLINES.list.map(t => el('button', { 'aria-pressed': String(prefs.shapeTry === 'outline:' + t.id), text: t.name, onclick: () => { prefs.shapeTry = 'outline:' + t.id; savePrefs(); sheetDebug(); } }))),
-    // (대신 치기: this device's own turns played by the computer as a person of this rating plays - 50-match.js dbgAuto)
-    el('div', { class: 'lab', text: `대신 치기 (봇 · 레이팅 ${+prefs.dbgAutoR || 1100})` }),
-    el('div', { class: 'seg' }, [[false, '끄기'], [true, '켜기']].map(([v, t]) => el('button', { 'aria-pressed': String(!!prefs.dbgAuto === v), text: t, onclick: () => { prefs.dbgAuto = v; savePrefs(); sheetDebug(); } }))),
-    el('div', { class: 'seg wrap' }, [300, 600, 900, 1100, 1300, 1500, 1700, 2000, 2300].map(r => el('button', { 'aria-pressed': String((+prefs.dbgAutoR || 1100) === r), text: String(r), onclick: () => { prefs.dbgAutoR = r; savePrefs(); sheetDebug(); } }))),
-    el('input', { type: 'range', min: '100', max: '2600', step: '50', value: String(+prefs.dbgAutoR || 1100), 'aria-label': '대신 치기 레이팅', style: 'width:100%',
-      onchange: e => { prefs.dbgAutoR = +e.target.value; savePrefs(); sheetDebug(); } }),
+    // (대신 치기: this device's own turns played by the computer - a person of a rating, or 100%: a shot found that comes
+    // off, with or without 맛세이 and spin, past so many cushions - 50-match.js dbgAuto, ai-worker.js perfectShot)
+    el('div', { class: 'lab', text: '대신 치기' }),
+    el('div', { class: 'seg' }, [[false, '끄기'], ['rating', '레이팅 봇'], ['perfect', '100%']].map(([v, t]) => el('button', { 'aria-pressed': String((prefs.dbgAuto === true ? 'rating' : prefs.dbgAuto || false) === v), text: t, onclick: () => { prefs.dbgAuto = v; savePrefs(); sheetDebug(); } }))),
+    ...(prefs.dbgAuto === 'perfect' ? [
+      el('div', { class: 'lab', text: '100% · 맛세이' }), el('div', { class: 'seg' }, [[false, '금지'], [true, '허용']].map(([v, t]) => el('button', { 'aria-pressed': String(!!prefs.dbgMasse === v), text: t, onclick: () => { prefs.dbgMasse = v; savePrefs(); sheetDebug(); } }))),
+      el('div', { class: 'lab', text: '100% · 당점' }), el('div', { class: 'seg' }, [[false, '가운데 고정'], [true, '바꿈']].map(([v, t]) => el('button', { 'aria-pressed': String((prefs.dbgSpin !== false) === v), text: t, onclick: () => { prefs.dbgSpin = v; savePrefs(); sheetDebug(); } }))),
+      el('div', { class: 'lab', text: '100% · 최소 쿠션 (캐롬: 수구 · 포켓: 수구가 목적구 전 + 목적구가 포켓 전)' }), el('div', { class: 'seg' }, [0, 1, 2, 3, 4, 5].map(n => el('button', { 'aria-pressed': String((+prefs.dbgCush || 0) === n), text: String(n), onclick: () => { prefs.dbgCush = n; savePrefs(); sheetDebug(); } }))),
+    ] : prefs.dbgAuto ? [
+      el('div', { class: 'lab', text: `레이팅 봇 · ${+prefs.dbgAutoR || 1100}` }),
+      el('div', { class: 'seg wrap' }, [300, 600, 900, 1100, 1300, 1500, 1700, 2000, 2300].map(r => el('button', { 'aria-pressed': String((+prefs.dbgAutoR || 1100) === r), text: String(r), onclick: () => { prefs.dbgAutoR = r; savePrefs(); sheetDebug(); } }))),
+      el('input', { type: 'range', min: '100', max: '2600', step: '50', value: String(+prefs.dbgAutoR || 1100), 'aria-label': '대신 치기 레이팅', style: 'width:100%',
+        onchange: e => { prefs.dbgAutoR = +e.target.value; savePrefs(); sheetDebug(); } }),
+    ] : []),
     // (아케이드's ultimate gauge on the game screen, in any game: 50-match.js paintUlt)
     flatBtn(`궁극기 게이지 미리보기: ${prefs.ultTry ? '켜짐' : '꺼짐'}`, () => { prefs.ultTry = !prefs.ultTry; savePrefs(); paintUlt(); sheetDebug(); }),
     flatBtn('뒤로', sheetSettings),

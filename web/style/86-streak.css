@@ -1,6 +1,6 @@
 /* 연속 출석 (owner 11-22, 58-streak.js): the fire round the account's badge, and the day's celebration (S4) */
 /* the fire: a canvas round the badge, centred on it, the badge left clear in its middle */
-canvas.fire{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:0}
+canvas.fire{position:absolute;left:50%;top:50%;margin:0;transform:translate(-50%,-50%);pointer-events:none;z-index:0}   /* (margin 0: .fire is the streak flame tag's name too - 89-v5.css - its margin had it 6px off its badge, owner 12-05) */
 
 /* the celebration: over everything, sized by the screen (--u: one unit of the drawing as laid out for 640 high, 560 wide) */
 #cel{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;font-family:var(--ui-font);color:#fff;

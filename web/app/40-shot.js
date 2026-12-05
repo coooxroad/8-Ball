@@ -82,6 +82,23 @@ function aiAsk(a) {
   }
   return a.aiPlan;
 }
+// 디버그 · 100% 대신 치기 (50-match.js dbgAuto): a shot that comes off, found by the Worker trying them (ai-worker.js
+// perfectShot); none (or no Worker): the turn's own plan - its person of a rating. o: { masse, spin, cush }.
+function perfectAsk(a, o) {
+  if (a.pfDone) return a.pfPlan || aiAsk(a);
+  if (!a.pfJob) {
+    const w = aiWorker(), j = a.pfJob = { t: performance.now(), res: null };
+    if (w) { const id = ++aiw.n; aiw.wait.set(id, j); w.postMessage({ id, tbl: tableNow(), d: game.serialize(), perfect: o }); } else j.res = { err: 'none' };
+  }
+  const j = a.pfJob; if (!j.res && performance.now() - j.t > 15000) j.res = { err: 'slow' };
+  if (!j.res) return null;
+  a.pfDone = true; a.pfPlan = j.res.plan || null;
+  if (a.pfPlan && a.pfPlan.perfect) { const f = a.pfPlan.perfect, l = [];
+    if (f.spin && !o.spin) l.push('당점'); if (f.masse && !o.masse) l.push('맛세이'); if (f.need < (o.cush | 0)) l.push(`쿠션 ${f.need}`);
+    if (l.length) toast(`100%: ${l.join(' · ')}로 풀어서 찾음`, '', 1600); }
+  else if (!a.pfPlan) toast('100%: 들어가는 샷 없음 · 봇이 침', '', 1600);
+  return a.pfPlan || aiAsk(a);
+}
 // The computer and the demo line up a shot the same way: wait, decide, swing the cue round, pull back, shoot.
 // plan: { angle, V, a, b, pos? }
 function autoTick(dt) {
