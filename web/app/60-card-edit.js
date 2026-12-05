@@ -1,6 +1,6 @@
 /* ================= 선수증 꾸미기 · titles · the 경제 v5 news (owner 12-04 - claude/cue-economy-v5-update-plan.md) =================
    - titleTag: a title in its own dressing round the words (content/50-cards.js TITLES; style/89-v5.css .tl) - the rarity
-     says how rich (일반 an underline .. 전설 laurels and sparks), its kind the marks either side, its hue the colour.
+     says how rich (일반 an underline .. 신화 laurels and sparks), its kind the marks either side, its hue the colour.
    - fireTag: the ranked streak's flame (연승 불꽃) beside a name, from two wins in a row.
    - the place 'card' on the desk (36-desk-paint.js DESK_PLACES), opened by tapping one's 선수증 on the menu: its own place
      in 내 장비's way (owner 12-04: "따로 화면") - the big card on the left where the rail is, the tray for what to choose

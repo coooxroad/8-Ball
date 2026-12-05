@@ -6,7 +6,7 @@
    TITLES (owner 12-04: one 도전과제, one title): the line under the name, seen by the other player on the match's opening
      (56-league.js). { id, name, rarity, kind, hue? } - every title but 'none' is opened by its 도전과제 (60-goals.js), kept
      by the server. Each has its own dressing round the words (75-titles.css .tl): the rarity how rich (일반 an underline ..
-     전설 laurels and sparks), kind the marks either side (cue 경기 · flame 연승 · ball 종목 · bank 샷 · gem 티어 · puzzle ·
+     신화 laurels and sparks), kind the marks either side (cue 경기 · flame 연승 · ball 종목 · bank 샷 · gem 티어 · puzzle ·
      book · moon · heart · star), hue its colour where two of one rarity and kind would look alike.
      (Before 12-04 the first seven were everyone's: one worn then is kept - core.js legacy.) */
 const CARD_BGS = [

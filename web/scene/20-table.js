@@ -148,7 +148,7 @@
   // the cloth bed with the pockets cut out, the shade along the cushions, and the spots (and a pool table's head string)
   function tableBed(grp, P) {
     const { POCKETS, HL, HW } = P;
-    const bx = HL + 0.105, by = HW + 0.118;
+    const bx = HL + Math.min(0.105, CW + RW - 0.012), by = HW + Math.min(0.118, CW + RW - 0.012);   // (inside the rails, slim ones too: 00-setup.js RW)
     const bed = new THREE.Shape(); bed.moveTo(-bx, -by); bed.lineTo(bx, -by); bed.lineTo(bx, by); bed.lineTo(-bx, by); bed.closePath();
     for (const p of POCKETS) { const h = new THREE.Path(); h.absarc(p.x, p.y, p.r, 0, Math.PI * 2, false); bed.holes.push(h); }
     const bedMesh = new THREE.Mesh(new THREE.ShapeGeometry(bed, 40), feltMat); bedMesh.receiveShadow = true; grp.add(bedMesh);
@@ -310,14 +310,17 @@
     tableSights(grp, P, Xb, Yb);
     tableCushions(grp, P, Xb, Yb);
     mergeStatic(grp);
-    grp.visible = false; sScene.add(grp);
+    grp.visible = false; grp.rw = RW; sScene.add(grp);
     return grp;
   }
   // one table mesh per physics table (each size is built the first time it is shown)
   const tables = new Map();
   function setTable(P) {
-    if (cur === P && tables.has(P) && tables.get(P).visible) return;
+    RW = rwWant(P);
+    if (cur === P && tables.has(P) && tables.get(P).visible && tables.get(P).rw === RW) return;
     cur = P;
+    // (built with other rails - the screen turned: made again; railFit, 60-view.js)
+    if (tables.has(P) && tables.get(P).rw !== RW) { const old = tables.get(P); sScene.remove(old); old.traverse(o => { if (o.geometry) o.geometry.dispose(); }); tables.delete(P); }
     if (!tables.has(P)) tables.set(P, buildTable(P));
     for (const [k, grp] of tables) grp.visible = k === P;
     for (const set of Object.values(sets)) { for (const m of set.mesh) m.visible = false; for (const m of set.blob) m.visible = false; }
@@ -367,7 +370,7 @@
   const needMat = new THREE.MeshBasicMaterial({ color: 0xffd34d, toneMapped: false, side: THREE.DoubleSide });   // (a cushion that must be met)
   const seamMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false });   // (a mitre's joint)
   const SH_CW = CW, SH_JAW = 0.4 * CW, SH_STEP = 0.01, SH_FINE = 0.0025, NOSE = 0.0355, SH_BEV = 0.011, SH_RR = 0.1, SH_APRON = 0.035;
-  const SH_RT = SH_CW + RW;                                                          // (the rail's outer edge, out from the nose)
+  const SH_RT = SH_CW + RW0;                                                          // (the rail's outer edge, out from the nose)
   /* The cross-section, from the nose out: [out, height, piece] - the rubber; the rail's top to its rounded outer edge
      (a quarter round of SH_BEV, as the ordinary rail's bevel), its side down to its rounded foot; the apron, set in */
   const SH_PROF = (() => {

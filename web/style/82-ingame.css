@@ -99,7 +99,7 @@
 #app.desk #power::after,#app.desk.portrait #power::after{inset:34px auto 34px 10px;width:52px;border:0;border-image:none;border-radius:4px;z-index:2;pointer-events:none;
   background:linear-gradient(100deg,rgba(255,255,255,.1),rgba(255,255,255,0) 40%);box-shadow:inset 0 0 0 1px var(--silver),inset 0 3px 6px rgba(0,0,0,.55)}
 #app.desk #power::before{border-radius:4px}
-#app.desk.portrait #power::after{inset:30px auto 30px 7px;width:42px}
+#app.desk.portrait #power::after{inset:26px auto 26px 6px;width:calc(var(--colW) - 12px)}
 #app.desk #powerNum,#app.desk.portrait #powerNum{color:#e9e4da;text-shadow:0 1px 0 rgba(0,0,0,.6)}
 /* (owner 11-22, K2: the cue in the gauge as it is, with marks at 25 / 50 / 75 of the pull and a line at the tip - 10-ui.js) */
 #power .pw-tk{position:absolute;left:3px;width:6px;height:1px;background:rgba(255,255,255,.55);z-index:3;pointer-events:none;top:calc(var(--r0) + var(--v) * var(--run))}
@@ -111,7 +111,7 @@
 /* the fine-aim drum: a slate frame with a silver-edged window, a silver pointer */
 #app.desk #fine,#app.desk.portrait #fine{background:var(--slate);border-radius:10px;box-shadow:var(--slEdge),var(--slDrop)}
 #app.desk #fine::before{inset:42px 15px;border:0;border-image:none;border-radius:3px;box-shadow:inset 0 0 0 1px var(--silver),inset 0 10px 10px -4px rgba(0,0,0,.65),inset 0 -10px 10px -4px rgba(0,0,0,.65)}
-#app.desk.portrait #fine::before{inset:28px 12px;border-image:none}
+#app.desk.portrait #fine::before{inset:22px 8px;border-image:none}
 #app.desk #fine::after{background:#e9edf2;filter:drop-shadow(0 0 3px rgba(150,190,255,.6))}
 
 /* spin: the cue ball in a slate ring, a silver line round the ball */

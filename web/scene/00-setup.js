@@ -51,7 +51,9 @@
   } catch (e) {}   // privacy settings may hide the renderer; the frame-time guard still works
   try { renderer = new THREE.WebGLRenderer({ canvas, context: gl }); } catch (e) { return null; }
   renderer.info.autoReset = false;                   // (counted a whole frame - every pass - for the frame-rate display; reset in frame())
-  const RW = 0.095, RAIL_Z = 0.04, FOV = 40;
+  // RW: the rails' wood. Held upright the rails are slimmer (owner 12-05: the table should fill a phone held upright, as in
+  // the portrait billiard games) - railFit, 60-view.js; the shaped tables keep RW0 (SH_RT, 20-table.js).
+  const RW0 = 0.095, RW_SLIM = 0.06, RAIL_Z = 0.04, FOV = 40; let RW = RW0;
   const LAMPS = [[-0.78, 0, 1.05], [0, 0, 1.05], [0.78, 0, 1.05]];   // three shades hanging over the long axis
   const CW = PH.pool.CW;
   let cur = PH.pool;                                                  // the table being shown

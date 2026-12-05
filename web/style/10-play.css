@@ -167,17 +167,19 @@
    in one column on the right, top to bottom: the view keys, the spin ball, the fine-aim drum and the power gauge, the
    last two standing upright (the gauge is pulled down, as the cue is drawn back). The thumb holding the phone reaches the
    lower column; playInsets keeps the table clear of it. These are the only rules for the controls held upright. */
-#app.desk.portrait{--colP:min(36vh,330px);--colD:min(22vh,200px)}
+/* (owner 12-05: slimmer, and from the table's top to its bottom - app/10-ui.js colFit hands the table's place: --tT its top,
+   --tB the gap under it, --tH its height; --colW the column's width, which the table keeps clear of: playInsets) */
+#app.desk.portrait{--colW:46px;--colP:calc(var(--tH,60vh) * .44);--colD:calc(var(--tH,60vh) * .3);--cg:10px}
 #app.desk.portrait #views{top:calc(var(--hud-h) + 34px);right:8px;gap:8px}
 #app.desk.portrait #views .btn{width:44px;height:44px}
-#app.desk.portrait #spinBtn{left:auto;right:6px;top:auto;bottom:calc(30px + var(--colP) + var(--colD));width:60px;height:60px}
-#app.desk.portrait #spinPop{left:auto;right:74px;bottom:calc(18px + var(--colP))}
-#app.desk.portrait #fine{left:auto;right:8px;top:auto;bottom:calc(20px + var(--colP));width:56px;height:var(--colD);margin:0;background:none}
+#app.desk.portrait #spinBtn{left:auto;right:5px;top:auto;bottom:calc(var(--tB,12px) + var(--colP) + var(--colD) + 2 * var(--cg));width:calc(var(--colW) + 2px);height:calc(var(--colW) + 2px);--sb:calc(var(--colW) + 2px)}
+#app.desk.portrait #spinPop{left:auto;right:calc(var(--colW) + 14px);bottom:calc(var(--tB,12px) + var(--colP) + var(--cg))}
+#app.desk.portrait #fine{left:auto;right:6px;top:auto;bottom:calc(var(--tB,12px) + var(--colP) + var(--cg));width:var(--colW);height:var(--colD);margin:0;background:none}
 #app.desk.portrait #fine::before{border-image:none}
 #app.desk.portrait #fine::after{left:-6px;right:auto;top:50%;width:12px;height:12px;margin:-6px 0 0;clip-path:polygon(0 0,100% 50%,0 100%)}
-#app.desk.portrait #fine canvas.dial{left:12px;right:12px;top:28px;bottom:28px;width:calc(100% - 24px);height:calc(100% - 56px)}
-#app.desk.portrait #power{left:auto;right:8px;top:auto;bottom:10px;width:56px;height:var(--colP)}
-#app.desk.portrait #power::before{inset:30px auto 30px 7px;width:42px;height:auto;
+#app.desk.portrait #fine canvas.dial{left:8px;right:8px;top:22px;bottom:22px;width:calc(100% - 16px);height:calc(100% - 44px)}
+#app.desk.portrait #power{left:auto;right:6px;top:auto;bottom:var(--tB,12px);width:var(--colW);height:var(--colP)}
+#app.desk.portrait #power::before{inset:26px auto 26px 6px;width:calc(var(--colW) - 12px);height:auto;
   background:repeating-linear-gradient(to top,transparent 0 7px,rgba(0,0,0,.7) 7px 9px),linear-gradient(#141a16,#141a16) top/100% calc(100% - var(--pw,0%)) no-repeat,
   linear-gradient(to top,#22d36b 0%,#9be33a 25.8%,#ffd21f 44.8%,#ff7a1a 58.6%,#ff2d2d 70.6%,#e8218a 79.3%,#a64dff 86.2%,#3d7bff 93%,#3ff2c8 100%) bottom/100% var(--gh,100%) no-repeat}
 #app.desk.portrait #power::after{border-image:none;background:none}

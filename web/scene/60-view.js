@@ -44,7 +44,7 @@
   function applyCamera(soft) {
     if (!W || !H) return;
     const sw = Math.max(40, W - ins.l - ins.r), sh = Math.max(40, H - ins.t - ins.b), cx = ins.l + sw / 2, cy = ins.t + sh / 2;
-    const TW = 2 * (cur.HL + CW + RW) + 0.03, TH = 2 * (cur.HW + CW + RW) + 0.03;
+    const TW = 2 * (cur.HL + CW + rwFit()) + 0.03, TH = 2 * (cur.HW + CW + rwFit()) + 0.03;
     ppm = portrait ? Math.min(sw / TH, sh / TW) : Math.min(sw / TW, sh / TH);
     const fw = 2 * Math.max(cx, W - cx), fh = 2 * Math.max(cy, H - cy);
     const dist = fh / (2 * ppm * Math.tan(FOV * Math.PI / 360));
@@ -55,7 +55,7 @@
       const cam = orbit.cam, az = cam ? cam.az : orbit.az + (portrait ? -Math.PI / 2 : 0), ce = Math.cos(orbit.el);
       const dir = fitV.set(ce * Math.sin(az), -ce * Math.cos(az), Math.sin(orbit.el));
       // step back until the whole table is inside the free part of the screen, whichever way it is turned
-      const tan = Math.tan(FOV * Math.PI / 360), limX = tan * (fw / fh) * (sw / fw), limY = tan * (sh / fh), ex = cur.HL + CW + RW, ey = cur.HW + CW + RW;
+      const tan = Math.tan(FOV * Math.PI / 360), limX = tan * (fw / fh) * (sw / fw), limY = tan * (sh / fh), ex = cur.HL + CW + rwFit(), ey = cur.HW + CW + rwFit();
       let d = dist; camera.up.set(0, 0, 1);
       for (let it = 0; it < 4; it++) {
         camera.position.copy(dir).multiplyScalar(d); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
@@ -80,7 +80,7 @@
   function resize(force, taking) {
     W = app.clientWidth; H = app.clientHeight; if (!W || !H || gl.isContextLost()) return;
     if (taking && pendScale != null) { dynScale = pendScale; pendScale = null; }   // (a new scale only when the frame says so: takeScale)
-    portrait = H > W && !lying; if (lampsOn) applyLook();                                       // (a screen held upright stands the table on end, unless it is told to lie it down)
+    portrait = H > W && !lying; if (lampsOn) applyLook(); railFit();                                       // (a screen held upright stands the table on end, unless it is told to lie it down)
     // Auto uses the same budget on the desk and in play. Upsampling a DPR-1 desktop to 2x cost four times the pixels
     // without sharpening its HTML text. Only explicit high quality keeps that extra detail on the tilted desk.
     const lean = app.classList.contains('tilt'), dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -127,7 +127,7 @@
   // where the table will sit for these insets once they have eased in: its outer edge (rails included), in pixels
   function tableRect(t) {
     const sw = Math.max(40, W - t.l - t.r), sh = Math.max(40, H - t.t - t.b), cx = t.l + sw / 2, cy = t.t + sh / 2;
-    const TW = 2 * (cur.HL + CW + RW), TH = 2 * (cur.HW + CW + RW), TWf = TW + 0.03, THf = TH + 0.03;
+    const TW = 2 * (cur.HL + CW + rwFit()), TH = 2 * (cur.HW + CW + rwFit()), TWf = TW + 0.03, THf = TH + 0.03;
     const p = portrait ? Math.min(sw / THf, sh / TWf) : Math.min(sw / TWf, sh / THf), w = (portrait ? TH : TW) * p, h = (portrait ? TW : TH) * p;
     return { x: cx - w / 2, y: cy - h / 2, w, h };
   }
@@ -136,7 +136,7 @@
   // and projected with the camera those insets will give. A polygon, its box, and the corner radius in pixels.
   function tableOutline(t) {
     const keep = { t: ins.t, l: ins.l, r: ins.r, b: ins.b }; Object.assign(ins, { t: t.t, l: t.l, r: t.r, b: t.b }); applyCamera(); proj.begin();
-    const ex = cur.HL + CW + RW, ey = cur.HW + CW + RW, rr = 0.1, z = RAIL_Z - 0.011, pts = [], o = [0, 0];
+    const ex = cur.HL + CW + rwFit(), ey = cur.HW + CW + rwFit(), rr = 0.1, z = RAIL_Z - 0.011, pts = [], o = [0, 0];
     for (const [cx, cy, a0] of [[ex - rr, ey - rr, 0], [-ex + rr, ey - rr, 90], [-ex + rr, -ey + rr, 180], [ex - rr, -ey + rr, 270]])
       for (let k = 0; k <= 6; k++) { const a = (a0 + 15 * k) * Math.PI / 180; proj.at(cx + rr * Math.cos(a), cy + rr * Math.sin(a), z, o); pts.push([o[0], o[1]]); }
     proj.at(0, 0, z, o); const c = [o[0], o[1]]; proj.at(rr, 0, z, o); const rpx = Math.abs(o[0] - c[0]) + Math.abs(o[1] - c[1]);
@@ -144,8 +144,14 @@
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x = Math.min(...xs), y = Math.min(...ys);
     return { pts, x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y, r: rpx };
   }
+  // the rails' width the table is fitted by (a shaped table is drawn with the old: 20-table.js SH_RT)
+  function rwFit() { return shapeNow ? RW0 : RW; }
+  // held upright, slimmer rails on a carom table (00-setup.js RW); the table is made again when that changes
+  // (a carom table only: a pool table's pockets and their brass plates reach right across its rails - 20-table.js railCut)
+  function rwWant(P) { return portrait && P && !P.POCKETED ? RW_SLIM : RW0; }
+  function railFit() { if (cur && rwWant(cur) !== RW) { setTable(cur); if (shapeNow) setShape(shapeNow); } }
   function setInsets(t, instant) {
-    const ly = !!t.lie; if (ly !== lying) { lying = ly; if (W && H) { portrait = H > W && !lying; if (lampsOn) applyLook(); staticDirty = true; } instant = true; }
+    const ly = !!t.lie; if (ly !== lying) { lying = ly; if (W && H) { portrait = H > W && !lying; if (lampsOn) applyLook(); railFit(); staticDirty = true; } instant = true; }
     insTo.t = t.t; insTo.l = t.l; insTo.r = t.r; insTo.b = t.b;
     if (instant) { Object.assign(ins, insTo); applyCamera(); }
     dirty = 3;

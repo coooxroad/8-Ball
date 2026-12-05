@@ -1,7 +1,7 @@
 /* ---------- 상점 and 내 장비: cards in the lobby's printed-card language (owner 11-11: the foil was too loud for the desk;
    then the same on 내 장비, no dots, a fade from a lighter top) ----------
    Each card sits sunk into the felt as the shop's cards always did - shadowed inside, nothing standing out - framed in its
-   rarity's metal (일반 silver, 희귀 blue, 에픽 violet, 신화 red, 전설 gold, 궁극 a 스크류바's pink and white, moving - owner 11-21, it was 시크릿 in every colour), and its
+   rarity's metal (일반 silver, 희귀 blue, 에픽 violet, 전설 red, 신화 gold, 궁극 a 스크류바's pink and white, moving - owner 11-21, it was 시크릿 in every colour), and its
    face is a printed card like the lobby's panels: the rarity's colour fading down from a lighter top, a white line inside (i.face,
    35-desk-shelves.js). */
 #app.desk .dk-cards.pc .dk-card{--f1:#e9eef3;--f2:#7f8a96;--f3:#c6ced7;--c1:#6d7884;--c2:#3c4550;border:3px solid transparent;border-image:none;border-radius:13px;padding:10px 6px 0;gap:4px;background:linear-gradient(180deg,color-mix(in srgb,var(--c1) 62%,#fff) 0%,var(--c1) 42%,var(--c2) 100%) padding-box,

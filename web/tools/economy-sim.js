@@ -38,7 +38,7 @@ function player(perDay, skill) {
 }
 const med = a => { const b = a.filter(x => x != null).sort((p, q) => p - q); return b.length ? b[b.length >> 1] : '-'; };
 console.log(`경제 v5 - ${N} players each, half of games won on average; days till the first of each (all coins kept for it)`);
-console.log('per day | 희귀 1,000 | 에픽 7,500 | 신화 25,000 | 전설 60,000 | 에픽 큐 +5 | rating after 120 days');
+console.log('per day | 희귀 1,000 | 에픽 7,500 | 전설 25,000 | 신화 60,000 | 에픽 큐 +5 | rating after 120 days');
 for (const per of [3, 8, 20]) {
   const ps = Array.from({ length: N }, () => player(per, (rnd() - 0.5) * 200));
   console.log(`${String(per).padStart(7)} | ${[1, 2, 3, 4].map(r => String(med(ps.map(p => p.first[r]))).padStart(9)).join(' | ')} | ${String(med(ps.map(p => p.up5))).padStart(9)} | ${med(ps.map(p => p.dama))}`);

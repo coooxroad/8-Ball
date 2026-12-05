@@ -7,7 +7,9 @@
        more of one is less of another, so none is simply better) */
 /* Two marks under the rarity, on the card and opened: SFX (it has its own sound: `sound` on a cue, a ball set or a trail)
    and VFX (it adds effects of light beyond its look - lights thrown on the cloth, a shooting star, a glow: `vfx: true`). */
-const RARITY = [['일반', '#aeb6bf'], ['희귀', '#3f8cff'], ['에픽', '#a95cff'], ['신화', '#ff4d5e'], ['전설', '#ffb52e'], ['궁극', '#f06d9f']];
+// (owner 12-05: 전설 under 신화 - it was the other way, after 브롤스타즈, and was easily mixed up. Only the names changed
+// places: the colours and every look stay by rank - the 4th red, the 5th gold)
+const RARITY = [['일반', '#aeb6bf'], ['희귀', '#3f8cff'], ['에픽', '#a95cff'], ['전설', '#ff4d5e'], ['신화', '#ffb52e'], ['궁극', '#f06d9f']];
 const STAT_MAX = 12, STAT_SUM = [0, 4, 8, 12, 16, 20];
 /* A cue given only as a reward (`reward: 'eight'`: for every 8볼 lesson done - never sold, never from a 당구드롭) may put
    everything into power, up to POWER_MAX (the power gauge runs on past violet to blue and mint for it, 10-ui.js). */

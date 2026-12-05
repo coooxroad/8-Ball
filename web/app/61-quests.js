@@ -1,33 +1,23 @@
 /* ================= 퀘스트: the strip on the menu and the clipboard (owner 11-29 · 12-04 - claude/cue-economy-v5-update-plan.md G) =================
    The day's three and the week's three are the server's (server/src/core.js questsOf - each account its own picks from
-   content/60-goals.js QUESTS), sent with the account (net.me.quests). On the menu, under the top bar, a strip says what
-   is left - the day's three as rings, the week's count, the 도전과제 nearest done, the time till new ones - with a red dot
-   when a reward waits; tapped, the clipboard (the 11-29 pictures: ui/quest-board, quest-clip, quest-paper) with the day's
+   content/60-goals.js QUESTS), sent with the account (net.me.quests). On the menu, at the top right under the bar, a round
+   button (owner 12-05) - the clipboard in a brass ring, '퀘스트' under it, the day's count, a red count of rewards waiting;
+   tapped, the clipboard (the 11-29 pictures: ui/quest-board, quest-clip, quest-paper) with the day's
    and the week's on its paper: each with how far along, its reward, '받기' when done (net.questClaim), and one of the day's
    swapped once a day (net.questSwap). All three of a period: a reward of its own (QUEST_ALL). */
-const RING = (p, c) => `<svg class="rg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3.5"/><circle cx="12" cy="12" r="9" fill="none" stroke="${c}" stroke-width="3.5" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.max(0.01, p * 100).toFixed(1)} 100" transform="rotate(-90 12 12)"/></svg>`;
 const questDone = x => x.have >= x.need;
-const questWaits = q => !!q && [...q.day.list, ...q.week.list].some(x => questDone(x) && !x.took);
+// (still called questStrip by its callers: it was a strip of rings until 12-05)
 const questStrip = {
   box: null,
   paint(menu) {
     const q = net.on && net.me && net.me.quests;
     if (!menu || !q || st.screen !== 'home') { if (questStrip.box) { questStrip.box.remove(); questStrip.box = null; } return; }
-    const day = q.day.list, done = day.filter(questDone).length, wk = q.week.list.filter(questDone).length;
-    // the 도전과제 nearest done, not yet had
-    const near = ACHIEVEMENTS.filter(a => !(net.me.ach || {})[a.title]).map(a => ({ a, p: Math.min(1, ((net.me.counts || {})[a.n] || 0) / a.need) })).sort((x, y) => y.p - x.p)[0];
-    const left = Math.max(0, q.next - Date.now()), hh = Math.floor(left / 3600000), mm = Math.floor(left / 60000) % 60;
-    const it = (kids, cls) => el('div', { class: 'qs-it' + (cls ? ' ' + cls : '') }, kids);
-    const rings = el('span', { class: 'qs-rings' }); rings.innerHTML = day.map(x => RING(x.have / x.need, questDone(x) ? '#3fbf74' : '#f2a433')).join('');
-    const kids = [it([rings, el('span', { text: `오늘 ${done}/3` }), questWaits(q) ? el('i', { class: 'dot' }) : null]), it([el('span', { text: '주간' }), el('small', { text: `${wk}/3` })], 'wk')];
-    if (near && near.p > 0) kids.push(it([titleTag(near.a.title), el('i', { class: 'pbar' }, el('i', { style: `width:${(near.p * 100).toFixed(0)}%` })), el('small', { text: `${Math.min(near.a.need, (net.me.counts || {})[near.a.n] || 0)}/${near.a.need}` })], 'near'));
-    kids.push(it([el('small', { text: `새 퀘스트 ${hh}:${String(mm).padStart(2, '0')}` })], 'tm'));
-    const box = el('button', { id: 'qStrip', 'aria-label': `퀘스트, 오늘 ${done}개 완료`, onclick: onTap(() => questSheet.open()) }, kids);
+    const done = q.day.list.filter(questDone).length, wait = [...q.day.list, ...q.week.list].filter(x => questDone(x) && !x.took).length;
+    const md = el('span', { class: 'md' }, [el('span', { class: 'ct' + (done === 3 ? ' ok' : ''), text: `${done}/3` }), wait ? el('i', { class: 'dot', text: String(wait) }) : null]);
+    const box = el('button', { id: 'qBtn', 'aria-label': `퀘스트, 오늘 ${done}개 완료` + (wait ? `, 받을 보상 ${wait}개` : ''), onclick: onTap(() => questSheet.open()) }, [md, el('b', { text: '퀘스트' })]);
     const key = box.outerHTML;
-    if (questStrip.box && questStrip.box._key === key + (app.classList.contains('portrait') || !$('#deskBar .sp')) && questStrip.box.isConnected) return;
-    // (lying down it sits in the top bar's gap, between the tabs and the account - owner 12-05; upright under the bar)
-    const host = app.classList.contains('portrait') ? app : ($('#deskBar .sp') || app);
-    box._key = key + (host === app); if (questStrip.box && questStrip.box.parentNode === host) questStrip.box.replaceWith(box); else { if (questStrip.box) questStrip.box.remove(); host.appendChild(box); } questStrip.box = box;
+    if (questStrip.box && questStrip.box._key === key && questStrip.box.isConnected) return;
+    box._key = key; if (questStrip.box) questStrip.box.replaceWith(box); else app.appendChild(box); questStrip.box = box;
   },
 };
 const questSheet = {

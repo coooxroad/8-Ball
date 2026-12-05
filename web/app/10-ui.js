@@ -94,8 +94,16 @@ function layout() {
   else if (st.screen === 'reel') scene.setInsets({ t: H * 0.09, l: 0, r: 0, b: H * 0.09 }, true);
   else if (st.screen === 'result' && review.on) scene.setInsets(review.insets(W, H), true);   // (the game review: the table alone, copied onto the tray)
   else scene.setInsets(playInsets(H, portrait));
+  colFit(portrait);
   if (st.screen === 'play') { paintPowerCue(); requestAnimationFrame(drawDial); if (!$('#spinPop').hidden) { fitSpinPop(); setSpinUI(); setKindUI(); } }
   setPowerUI(st.power);
+}
+// Held upright the controls' column stands beside the table, from its top to its bottom (owner 12-05: the power gauge ran
+// off the bottom of a phone): the table's place handed to the styles (style/10-play.css --tT --tB --tH).
+function colFit(portrait) {
+  if (!portrait || st.screen !== 'play') return;
+  const r = scene.tableRect(playInsets(app.clientHeight, true)), H = app.clientHeight;
+  app.style.setProperty('--tT', Math.round(r.y) + 'px'); app.style.setProperty('--tB', Math.round(H - r.y - r.h) + 'px'); app.style.setProperty('--tH', Math.round(r.h) + 'px');
 }
 // in play: clear of the HUD above and the controls at the sides (landscape) or below (upright)
 function playInsets(H, portrait) {
@@ -106,7 +114,9 @@ function playInsets(H, portrait) {
   app.classList.toggle('carom', tv && game.mode.table === 'carom');
   app.classList.toggle('ysw', tv && game.mode.table === 'carom' && game.yellow === 0);   // (player 1 has the yellow: the plates' balls swap)
   // held upright: every control in one column at the right (style/10-play.css), the table beside it
-  if (portrait) return { t: hud + 26, l: 6, r: 72, b: 10 };
+  // (owner 12-05: the table as wide as it goes, the column slim beside it - after the portrait billiard games; the column's
+  // width is style/10-play.css --colW)
+  if (portrait) return { t: hud + 26, l: 4, r: (parseFloat(getComputedStyle(app).getPropertyValue('--colW')) || 46) + 10, b: 12 };
   // Lying, the controls stand in a frame (style/82-ingame.css: the margin, the two columns, the row of keys along the top)
   // and the table keeps clear of those same lengths - read from there, not written again here (until 11-22 these were
   // numbers of their own, and the table and the controls drifted apart as either changed).

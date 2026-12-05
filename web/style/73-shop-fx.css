@@ -1,7 +1,7 @@
 /* ---------- the shop's moments (app/35-desk-shelves.js, 36-desk-paint.js walletPaint) ----------
    All by opacity and transform, each on a layer of its own, so the leaning desk under them is not drawn again. */
 
-/* 신화 and above: a slow glow breathing round the card in its rarity's colour */
+/* 전설 and above: a slow glow breathing round the card in its rarity's colour */
 /* (width:auto, flex:none: a card's own pictures take its whole width - .dk-card>i - and that had pushed the glow off the well) */
 #app.desk .dk-card .rglow{position:absolute;inset:5px;width:auto;height:auto;min-height:0;flex:none;margin:0;z-index:0;border-radius:10px;pointer-events:none;will-change:opacity;
   box-shadow:0 0 0 1.5px color-mix(in srgb,var(--rs) 80%,transparent),0 0 16px 3px color-mix(in srgb,var(--rs) 55%,transparent);animation:rGlow 2.8s ease-in-out infinite}

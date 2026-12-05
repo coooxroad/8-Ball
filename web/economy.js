@@ -28,8 +28,8 @@ const ECONOMY = {
   PUZZLE_CHALLENGE_DIA: 10,   // a puzzle stage's 챌린지 (every tenth: puzzles.js challenge), solved the first time - diamonds besides PUZZLE's coins (owner 11-16; the amount mine: as signing up's)
   // until the server plays every match again to check it (paid plan), matches it cannot check pay at most this a day
   UNCHECKED_DAILY: 3000, CHECK_SHARE: 1, CHECK_OVER: 600, CHECK_FIRST: 3,   // (CHECK_SHARE 1: every match - the paid plan, owner 11-16; it was 0.25 on the free one)
-  // price by rarity: coins for 일반..전설 (일반 is everyone's from the start), diamonds for 궁극
-  // (경제 v5, owner 12-04 - claude/cue-economy-v5-update-plan.md: 희귀 1,000 · 에픽 7,500 · 신화 25,000 · 전설 60,000 · 궁극 다이아 600;
+  // price by rarity: coins for 일반..신화 (일반 is everyone's from the start), diamonds for 궁극
+  // (경제 v5, owner 12-04 - claude/cue-economy-v5-update-plan.md: 희귀 1,000 · 에픽 7,500 · 전설 25,000 · 신화 60,000 · 궁극 다이아 600 - the names swapped 12-05;
   // till then 3,000 · 8,000 · 20,000 · 50,000 · 300)
   PRICE: [{ coin: 0 }, { coin: 1000 }, { coin: 7500 }, { coin: 25000 }, { coin: 60000 }, { dia: 600 }],
   /* RD_MIN (owner 12-04): 90, was 50 - a settled player's even game moved +7, and a tier of 300 took 43 wins; now about

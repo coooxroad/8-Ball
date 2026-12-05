@@ -240,7 +240,7 @@
   const hv = new THREE.Vector3();
   function hallClear() {
     const box = (pts) => { let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const p of pts) { hv.set(p[0], p[1], p[2]).project(camera); if (hv.z > 1) return null; x0 = Math.min(x0, hv.x); x1 = Math.max(x1, hv.x); y0 = Math.min(y0, hv.y); y1 = Math.max(y1, hv.y); } return [x0, x1, y0, y1]; };
-    const ex = cur.HL + CW + RW, ey = cur.HW + CW + RW, hx = 0.53 * hall.scale.x, hy = 0.29 * hall.scale.y, c = [];
+    const ex = cur.HL + CW + rwFit(), ey = cur.HW + CW + rwFit(), hx = 0.53 * hall.scale.x, hy = 0.29 * hall.scale.y, c = [];
     const t = [], h = [];
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) { t.push([sx * ex, sy * ey, RAIL_Z], [sx * ex, sy * ey, -0.8]); h.push([sx * hx, sy * hy, HALL_Z], [sx * hx, sy * hy, HALL_Z + 0.14]); }
     const a = box(t), b = box(h); if (!a || !b) return false;
