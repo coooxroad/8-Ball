@@ -274,8 +274,9 @@
 #app.desk .dk-head.open{gap:14px}
 #app.desk .dk-x{flex:none;width:46px;height:46px;border:0;padding:0;border-radius:50%;background:url(ui/knob.webp) center/100% 100% no-repeat;position:relative;cursor:pointer;filter:drop-shadow(-3px 4px 3px rgba(0,0,0,.45))}
 #app.desk .dk-x:active{background-image:url(ui/knob-press.webp)}
-#app.desk .dk-x i::before,#app.desk .dk-x i::after{content:"";position:absolute;left:50%;top:47%;width:44%;height:3px;border-radius:2px;background:#f3e2b4;box-shadow:0 1px 0 rgba(0,0,0,.5);transform:translate(-50%,-50%) rotate(45deg)}
-#app.desk .dk-x i::after{transform:translate(-50%,-50%) rotate(-45deg)}
+/* (a back arrow - owner 12-05: every one of these goes back a step; it was an X) */
+#app.desk .dk-x i::before{content:"";position:absolute;left:52%;top:48%;width:42%;height:3px;border-radius:2px;background:#f3e2b4;box-shadow:0 1px 0 rgba(0,0,0,.5);transform:translate(-50%,-50%)}
+#app.desk .dk-x i::after{content:"";position:absolute;left:36%;top:48%;width:24%;height:24%;border:solid #f3e2b4;border-width:0 0 3px 3px;border-radius:0 0 0 2px;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5));transform:translate(-30%,-50%) rotate(45deg)}
 #app.desk.compact .dk-x{width:34px;height:34px}
 #app.desk .dk-spec{display:flex;justify-content:space-between;gap:12px;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.08);font:600 14px var(--ui-font);color:#a9b6c6}
 #app.desk .dk-spec>span{flex:none;white-space:nowrap}

@@ -15,8 +15,8 @@
 #app.desk #dkStage .dk-flash.r0{--fc:#d7e2ee;animation-duration:.45s}
 #app.desk #dkStage .dk-flash.r1{--fc:#3f8cff}
 #app.desk #dkStage .dk-flash.r2{--fc:#a95cff}
-#app.desk #dkStage .dk-flash.r3{--fc:#ff4d5e}
-#app.desk #dkStage .dk-flash.r4{--fc:#ffb52e}
+#app.desk #dkStage .dk-flash.r4{--fc:#ff4d5e}
+#app.desk #dkStage .dk-flash.r3{--fc:#ffb52e}
 #app.desk #dkStage .dk-flash.r5{--fc:#f06d9f;background:conic-gradient(from 0deg,rgba(240,109,159,.55),rgba(255,248,250,.55),rgba(216,115,198,.5),rgba(255,248,250,.55),rgba(240,109,159,.55));
   -webkit-mask:radial-gradient(circle,#000 0,#000 18%,transparent 60%);mask:radial-gradient(circle,#000 0,#000 18%,transparent 60%)}
 @keyframes rFlash{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}18%{opacity:.95}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}

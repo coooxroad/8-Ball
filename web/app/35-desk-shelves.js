@@ -151,7 +151,7 @@ function shelfCards(d, shop, kind, K, list, worn, has) {
 function shelfCard(d, shop, kind, K, list, worn, has, close) {
   const i = shelfOpen, q = list[i], own = i === worn;
   d.head.className = 'dk-head open';
-  dkPut(d.head, [el('button', { class: 'dk-x', 'aria-label': '카드 목록으로', onclick: close }, el('i')), dkTitle(q.name)]);
+  dkPut(d.head, [el('button', { class: 'dk-x', 'aria-label': '돌아가기', onclick: close }, el('i')), dkTitle(q.name)]);
   K.show(q, d.stage, i);
   // opened: a flash of its rarity's colour from the middle of the tray (once, as it opens - not on a repaint)
   if (shelfFlash === i) { shelfFlash = null; dkPut(d.stage, el('i', { class: 'dk-flash r' + (q.rarity || 0), 'aria-hidden': 'true' })); if ((q.rarity || 0) >= 3) SND.burst(); }
@@ -172,10 +172,10 @@ function shelfCard(d, shop, kind, K, list, worn, has, close) {
   if (kind === 'table' && !isCarom()) dkPut(d.slate, [dkHr(), dkLab('포켓볼 테이블 크기'), dkSeg(TABLES.map(t => [t.id, t.short]), prefs.table, v => { prefs.table = v; repaintLive(); })]);
   if (shop) {
     const buy = () => shelfBuy(kind, q);
-    dkPut(d.slate, dkActs(has(i) ? dkMain('보유 중', null, () => {}, true) : q.reward ? dkMain('레슨 보상', `${MODE_KO[q.reward]} 레슨을 모두 끝내면`, () => {}, true) : net.on ? dkMain('구매', priceText(q), buy) : dkMain('구매', '서버가 열리면', () => {}, true), dkSec('카드 목록으로', close)));
+    dkPut(d.slate, dkActs(has(i) ? dkMain('보유 중', null, () => {}, true) : q.reward ? dkMain('레슨 보상', `${MODE_KO[q.reward]} 레슨을 모두 끝내면`, () => {}, true) : net.on ? dkMain('구매', priceText(q), buy) : dkMain('구매', '서버가 열리면', () => {}, true)));
   }
   else if (kind === 'cue' && cueUpActs(q)) dkPut(d.slate, cueUpActs(q));   // (큐 강화: a stat picked - 60-cue-up.js)
-  else dkPut(d.slate, dkActs(dkMain(own ? '장착 중' : '장착', null, () => { K.wear(q, i); savePrefs(); shelfOpen = null; paintHome(); toast('장착 완료', 'good', 1200); }, own), dkSec('카드 목록으로', close)));
+  else dkPut(d.slate, dkActs(dkMain(own ? '장착 중' : '장착', null, () => { K.wear(q, i); savePrefs(); shelfOpen = null; paintHome(); toast('장착 완료', 'good', 1200); }, own)));
 }
 // the shop's 구매 key (shelfCard)
 async function shelfBuy(kind, q) {

@@ -1,15 +1,15 @@
 /* ---------- 상점 and 내 장비: cards in the lobby's printed-card language (owner 11-11: the foil was too loud for the desk;
    then the same on 내 장비, no dots, a fade from a lighter top) ----------
    Each card sits sunk into the felt as the shop's cards always did - shadowed inside, nothing standing out - framed in its
-   rarity's metal (일반 silver, 희귀 blue, 에픽 violet, 전설 red, 신화 gold, 궁극 a 스크류바's pink and white, moving - owner 11-21, it was 시크릿 in every colour), and its
+   rarity's metal (일반 silver, 희귀 blue, 에픽 violet, 전설 gold, 신화 red, 궁극 a 스크류바's pink and white, moving - owner 11-21, it was 시크릿 in every colour), and its
    face is a printed card like the lobby's panels: the rarity's colour fading down from a lighter top, a white line inside (i.face,
    35-desk-shelves.js). */
 #app.desk .dk-cards.pc .dk-card{--f1:#e9eef3;--f2:#7f8a96;--f3:#c6ced7;--c1:#6d7884;--c2:#3c4550;border:3px solid transparent;border-image:none;border-radius:13px;padding:10px 6px 0;gap:4px;background:linear-gradient(180deg,color-mix(in srgb,var(--c1) 62%,#fff) 0%,var(--c1) 42%,var(--c2) 100%) padding-box,
     linear-gradient(155deg,var(--f1),var(--f2) 38%,var(--f3) 58%,var(--f2) 80%,var(--f1)) border-box;box-shadow:inset 0 5px 9px rgba(0,0,0,.5),inset 0 -1px 0 rgba(255,255,255,.14);isolation:isolate}
 #app.desk .dk-cards.pc .dk-card.r1{--f1:#cfe6ff;--f2:#2a6fe0;--f3:#7fb6ff;--c1:#4174bf;--c2:#194685}
 #app.desk .dk-cards.pc .dk-card.r2{--f1:#efdcff;--f2:#7c3be0;--f3:#c49bff;--c1:#8265a3;--c2:#533a6e}
-#app.desk .dk-cards.pc .dk-card.r3{--f1:#ffd5da;--f2:#c92f44;--f3:#ff8a97;--c1:#b05551;--c2:#772b2a}
-#app.desk .dk-cards.pc .dk-card.r4{--f1:#fff3c4;--f2:#c98a12;--f3:#ffd36b;--c1:#b08a45;--c2:#6f511c}
+#app.desk .dk-cards.pc .dk-card.r4{--f1:#ffd5da;--f2:#c92f44;--f3:#ff8a97;--c1:#b05551;--c2:#772b2a}
+#app.desk .dk-cards.pc .dk-card.r3{--f1:#fff3c4;--f2:#c98a12;--f3:#ffd36b;--c1:#b08a45;--c2:#6f511c}
 /* 궁극 (owner 11-21; it was 시크릿, every colour): a 스크류바's colours and no other - its milk white and its strawberry pink.
    Blue, violet, red and gold are a ladder everyone knows already, so a still gradient would not read above them: it
    moves - the face's white-to-pink drifting up and down, the frame's sheen sliding round - and its two colours breathe,
@@ -69,8 +69,8 @@
 #app.desk .dk-cards.pc .dk-card{--a1:#bfe9ff;--a2:#8fd3c9;--a3:#d9e4ef;--ao:.5}
 #app.desk .dk-cards.pc .dk-card.r1{--a1:#4fd8ff;--a2:#3d7bff;--a3:#8ff0e0;--ao:.62}
 #app.desk .dk-cards.pc .dk-card.r2{--a1:#d06bff;--a2:#7a5cff;--a3:#ff8fe3;--ao:.72}
-#app.desk .dk-cards.pc .dk-card.r3{--a1:#ff4d6d;--a2:#ff9a3d;--a3:#ff7ad1;--ao:.8}
-#app.desk .dk-cards.pc .dk-card.r4{--a1:#ffd34d;--a2:#ff9a1f;--a3:#fff1a8;--ao:.86}
+#app.desk .dk-cards.pc .dk-card.r4{--a1:#ff4d6d;--a2:#ff9a3d;--a3:#ff7ad1;--ao:.8}
+#app.desk .dk-cards.pc .dk-card.r3{--a1:#ffd34d;--a2:#ff9a1f;--a3:#fff1a8;--ao:.86}
 #app.desk .dk-cards.pc .dk-card.r5{--a1:var(--sp);--a2:var(--sw);--a3:color-mix(in srgb,var(--sp) 55%,#fff);--a4:var(--sp);--a5:#ffffff;--ao:.95}
 #app.desk .dk-cards.pc .dk-card .aur{position:absolute;inset:0;z-index:-1;flex:none;width:auto;min-height:0;margin:0;border-radius:10px;overflow:hidden;pointer-events:none}
 #app.desk .dk-cards.pc .dk-card .aur>span{position:absolute;left:-60%;width:220%;bottom:-6%;height:72%;opacity:calc(var(--ao) * .8);

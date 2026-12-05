@@ -97,20 +97,22 @@
    the desk's own things: a dark slate disc in the brass ring of the top bar's avatar, the clipboard inside, the word under
    it) stands at the top right under the bar, lying down or upright; the day's count on its foot, a red count of rewards
    waiting. (The strip before it sat over the cards and stayed over a game.) */
-#qBtn{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(var(--bar,60px) + 8px);z-index:40;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:0;background:none;cursor:pointer;
+#qBtn{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(var(--bar,60px) + 8px + var(--qd) * .3);z-index:40;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:0;background:none;cursor:pointer;
   --qd:64px;-webkit-tap-highlight-color:transparent}
 #qBtn .md{position:relative;width:var(--qd);height:var(--qd);border-radius:50%;
-  background:url(ui/quest-ico.webp) center 46%/78% no-repeat,radial-gradient(circle at 38% 30%,#3a3f44,#191c20 70%);box-shadow:0 5px 12px rgba(0,0,0,.55),inset 0 -3px 6px rgba(0,0,0,.5)}
+  background:radial-gradient(circle at 38% 30%,#3a3f44,#191c20 70%);box-shadow:0 5px 12px rgba(0,0,0,.55),inset 0 -3px 6px rgba(0,0,0,.5)}
 #qBtn .md::after{content:'';position:absolute;inset:-9%;background:url(ui/ring.webp) center/contain no-repeat;pointer-events:none}
+/* (the clipboard stands up out of the ring, over its top - owner 12-05) */
+#qBtn .md::before{content:'';position:absolute;left:50%;top:-34%;width:96%;height:118%;translate:-50% 0;z-index:1;background:url(ui/quest-ico.webp) center/contain no-repeat;filter:drop-shadow(0 3px 3px rgba(0,0,0,.55));pointer-events:none}
 #qBtn:active .md{scale:.94}
 #qBtn .ct{position:absolute;left:50%;bottom:-6%;translate:-50% 0;padding:1px 7px;border-radius:99px;background:#1b1e22;box-shadow:inset 0 0 0 1.5px #c9a35a;font:800 calc(var(--qd) * .19) var(--ui-font);color:#f4efe2;white-space:nowrap;z-index:1}
 #qBtn .ct.ok{background:#1f8a4c}
-#qBtn .dot{position:absolute;right:-6%;top:-6%;min-width:calc(var(--qd) * .32);height:calc(var(--qd) * .32);padding:0 4px;box-sizing:border-box;border-radius:99px;background:#ff3b3b;box-shadow:0 0 0 2px #14110f;
+#qBtn .dot{position:absolute;right:-8%;top:-4%;z-index:3;min-width:calc(var(--qd) * .32);height:calc(var(--qd) * .32);padding:0 4px;box-sizing:border-box;border-radius:99px;background:#ff3b3b;box-shadow:0 0 0 2px #14110f;
   font:800 calc(var(--qd) * .2)/calc(var(--qd) * .32) var(--ui-font);color:#fff;text-align:center;z-index:2;animation:qs-dot 1.6s ease-in-out infinite}
 @keyframes qs-dot{50%{scale:1.18}}
 #qBtn b{margin-top:5px;font:800 calc(var(--qd) * .22) var(--ui-font);color:#fff4dc;letter-spacing:.02em;text-shadow:0 1px 0 rgba(0,0,0,.8),0 0 6px rgba(0,0,0,.7)}
-#app.compact #qBtn{--qd:40px;top:calc(var(--bar,48px) + 4px)}#app.compact #qBtn b{margin-top:2px}
-#app.portrait #qBtn{--qd:50px;top:calc(var(--bar,54px) + 8px)}
+#app.compact #qBtn{--qd:40px;top:calc(var(--bar,48px) + 4px + var(--qd) * .3)}#app.compact #qBtn b{margin-top:2px}
+#app.portrait #qBtn{--qd:50px;top:calc(var(--bar,54px) + 8px + var(--qd) * .3)}
 #questSheet{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);animation:qs-in .2s ease-out}
 @keyframes qs-in{from{opacity:0}}
 #questSheet .qx{position:absolute;right:16px;top:14px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.5);cursor:pointer}

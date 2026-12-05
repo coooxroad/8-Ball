@@ -5,7 +5,9 @@ const MODE_KO = { eight: '8볼', nine: '9볼', four: '4구', three: '3구', snoo
 // 오늘의 퍼즐: one of the puzzles by the date, the same for everyone (a puzzle on a table of its own shape left out)
 const pzDaily = () => { const L = pzPool(); if (!L.length) return null; let h = 2166136261; for (const c of attend.today()) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return L[h % L.length]; };
 const levelOf = id => Math.max(1, Math.min(drills.LEVELS, prefs.drillLv[id] || 1));
-function paintHome() { deskPaint(); if (!tutorial.asked && st.screen === 'home') setTimeout(() => { if (st.screen === 'home' && $('#sheet').hidden) tutorial.offer(); }, 700); }
+// (the tutorial's offer waits for the result's rise to go: owner 12-05, it showed through behind it - 50-rise.js)
+function paintHome() { deskPaint(); if (!tutorial.asked && st.screen === 'home') tutOffer(0); }
+function tutOffer(n) { setTimeout(() => { if (st.screen !== 'home' || tutorial.asked || n > 40) return; if (rise.box || !$('#sheet').hidden) return tutOffer(n + 1); tutorial.offer(); }, n ? 800 : 700); }
 // The table behind the home screen: the chosen game racked up, or the chosen drill being played over and over
 // (a new layout each time, which is also what the drill itself does).
 function homePreview() {
