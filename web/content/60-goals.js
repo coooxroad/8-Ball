@@ -8,7 +8,8 @@
        a pool ball potted off a cushion, potted by another ball, a carom point after three cushions, a point or pot from
        far, one with draw (끌어치기)
      night  games ended 22:00-04:00 (Korea)   comeback  won from three or more behind   shutout  won with the other on nothing
-     jack10  a ×10 대박      tier  the highest tier reached in any family (0 브론즈 .. 5 프로)
+     b:<id>  a ranked game's 경기 보너스 (economy.js BONUS - strike, dom, run, clutch, unlucky...; b:show 쇼타임 or 아티스트)
+     jack10  a ×10 대박 (until 12-05)      tier  the highest tier reached in any family (0 브론즈 .. 5 프로)
    ACHIEVEMENTS: { title (content/50-cards.js TITLES - the title it opens, and its rarity), n: counter, need, card?: a
      선수증 face it opens as well (CARD_BGS ach), say: how it is told }. Met: the title (and face) is the account's, and
      ACH_PAY[its rarity] coins. They are never lost.
@@ -36,10 +37,16 @@ const ACHIEVEMENTS = [
   { title: 'puzzler', n: 'puzzles', need: 50, say: '퍼즐 50개 풀기', card: 'blueprint' },
   { title: 'scholar', n: 'lessons', need: 1, say: '레슨 한 권 끝내기' },
   { title: 'night', n: 'night', need: 30, say: '밤 10시~새벽 4시에 30판' },
-  { title: 'calm', n: 'comeback', need: 10, say: '3점 넘게 지다가 역전승 10번' },
+  { title: 'calm', n: 'comeback', need: 10, say: '크게 지다가 역전승 10번' },
   { title: 'buddy', n: 'friend', need: 20, say: '친구와 20판' },
-  { title: 'lucky', n: 'jack10', need: 1, say: '대박 ×10 터뜨리기' },
+  { title: 'lucky', n: 'b:strike', need: 1, say: '스트라이크 한 번 (상대에게 차례를 안 주고 승리)' },   // (12-05: was a ×10 대박)
   { title: 'shutout', n: 'shutout', need: 10, say: '상대가 한 점도 못 낸 채 10번 이기기' },
+  // (경기 보너스, owner 12-05: no 도감 - its bonuses lead to these)
+  { title: 'unbowed', n: 'b:unlucky', need: 10, say: '불운 위로금 10번' },
+  { title: 'showman', n: 'b:show', need: 10, say: '쇼타임 이상 10번' },
+  { title: 'highrun', n: 'b:run', need: 20, say: '하이런 20번' },
+  { title: 'clutch', n: 'b:clutch', need: 10, say: '클러치 10번' },
+  { title: 'dominator', n: 'b:dom', need: 30, say: '압도 30번' },
 ];
 const QUESTS = {
   easy: [

@@ -60,22 +60,8 @@ export function startGame(log, open, makeAI) {
   if (open && log.mode === 'four') { g.rollOut(E.seededRandom((log.seed ^ 0x5bd1e995) >>> 0)); g.P.run(g.world, 40); g.world.ev = g.P.newEv(); }
   return g;
 }
-/* The kinds of a shot that 도전과제 and 퀘스트 count (web/content/60-goals.js): from what the physics saw (ev) and how the game
-   took it (r), for the seat that played it. Pool (and 스누커): on a fair shot, each ball potted off a cushion (bank - physics
-   bankOf), each potted by a ball other than the one first struck (combo); carom: a point after three cushions or more
-   (three). Either: a pot or point with the object ball struck first more than 60% of the table's length from the cue ball
-   (long), or with draw on it (draw: struck well below the centre). Returns the counts ({ bank: 1, ... }). */
-export function shotKinds(g, sh, ev, r) {
-  const w = g.world, o = {}, add = k => { o[k] = (o[k] || 0) + 1; };
-  const carom = g.mode.table === 'carom' && !g.mode.scored, scored = carom ? r.pts > 0 : !r.foul && ev.pocketed.some(p => p.id !== w.cue);
-  if (!scored) return o;
-  if (carom) { if (ev.cushions >= 3) add('three'); }
-  else for (const p of ev.pocketed) { if (p.id === w.cue) continue; if (p.rail) add('bank'); if (ev.firstHit != null && p.id !== ev.firstHit) add('combo'); }
-  const c = sh.s.balls[w.cue], f = ev.firstHit != null ? sh.s.balls[ev.firstHit] : null;
-  if (c && f && Math.hypot(f[0] - c[0], f[1] - c[1]) > 1.2 * g.P.HL) add('long');
-  if ((sh.b || 0) < -0.35) add('draw');
-  return o;
-}
+// (the kinds of a shot - 도전과제, 퀘스트 and 경기 보너스 count them: web/economy.js shotKinds)
+export const shotKinds = (g, sh, ev, r) => E.shotKinds(g, sh, ev, r);
 
 export class Replay {
   // open: a ranked game's log (room.js) - it may stop before the end (someone left), and who won is what the replay says,
@@ -88,13 +74,14 @@ export class Replay {
     this.i = 0; this.points = [0, 0]; this.running = false;
     // (for 도전과제 and 퀘스트: each seat's kinds of shot - shotKinds - and the most it was behind)
     this.kinds = [{}, {}]; this.behind = [0, 0];
+    this.story = E.storyNew();                                                // (경기 보너스: economy.js storyShot)
     // Older checkpoints did not save a win (no 'over' at all). Replaying those terminal checkpoints from the start recovers
     // pending rewards. (One of now has over: null when the game went on - the room's replay kept up with play, RoomCore.ahead.)
     if (cp && cp.i === log.shots.length && cp.over === undefined) cp = null;
-    if (cp) { this.i = cp.i; this.points = cp.points.slice(); if (Array.isArray(cp.kinds)) this.kinds = cp.kinds.map(k => Object.assign({}, k)); if (Array.isArray(cp.behind)) this.behind = cp.behind.slice(); if (!this.g.restore(cp.game)) this.out = { ok: false, why: 'bad checkpoint' }; else { this.g.world.ice = !!o.ice; this.g.world.real = this.g.real; this.g.over = cp.over || null; this.fresh = !!cp.fresh; if (cp.rnd != null && this.g.rnd.seek) this.g.rnd.seek(cp.rnd); } }
+    if (cp) { this.i = cp.i; this.points = cp.points.slice(); if (Array.isArray(cp.kinds)) this.kinds = cp.kinds.map(k => Object.assign({}, k)); if (Array.isArray(cp.behind)) this.behind = cp.behind.slice(); if (cp.story && cp.story.s) this.story = JSON.parse(JSON.stringify(cp.story)); if (!this.g.restore(cp.game)) this.out = { ok: false, why: 'bad checkpoint' }; else { this.g.world.ice = !!o.ice; this.g.world.real = this.g.real; this.g.over = cp.over || null; this.fresh = !!cp.fresh; if (cp.rnd != null && this.g.rnd.seek) this.g.rnd.seek(cp.rnd); } }
   }
   // (rnd: where the rack's chances have got to - a break that does not stand is racked again from them, game.js)
-  checkpoint() { return this.running || this.out ? null : { i: this.i, points: this.points.slice(), kinds: this.kinds.map(k => Object.assign({}, k)), behind: this.behind.slice(), game: JSON.parse(JSON.stringify(this.g.serialize())), over: this.g.over && { ...this.g.over }, fresh: !!this.fresh, rnd: this.g.rnd && this.g.rnd.state ? this.g.rnd.state() : null }; }
+  checkpoint() { return this.running || this.out ? null : { i: this.i, points: this.points.slice(), kinds: this.kinds.map(k => Object.assign({}, k)), behind: this.behind.slice(), story: JSON.parse(JSON.stringify(this.story)), game: JSON.parse(JSON.stringify(this.g.serialize())), over: this.g.over && { ...this.g.over }, fresh: !!this.fresh, rnd: this.g.rnd && this.g.rnd.state ? this.g.rnd.state() : null }; }
   // the next shot set going, or the end of the match
   begin() {
     const g = this.g, log = this.log, o = log.opts || {};
@@ -104,10 +91,10 @@ export class Replay {
       g.timeout(); this.i++;
     }
     if (this.i >= log.shots.length || g.over) {
-      if (this.open) return this.out = { ok: true, points: this.points, winner: g.over ? g.over.winner : null, draw: !!(g.over && g.over.draw), kinds: this.kinds, behind: this.behind };
+      if (this.open) return this.out = { ok: true, points: this.points, winner: g.over ? g.over.winner : null, draw: !!(g.over && g.over.draw), kinds: this.kinds, behind: this.behind, story: this.story };
       if (!g.over) return this.out = { ok: false, why: 'the match does not end' };
       if (log.winner !== g.over.winner) return this.out = { ok: false, why: 'a different winner' };
-      return this.out = { ok: true, points: this.points, winner: g.over.winner, kinds: this.kinds, behind: this.behind };
+      return this.out = { ok: true, points: this.points, winner: g.over.winner, kinds: this.kinds, behind: this.behind, story: this.story };
     }
     const sh = log.shots[this.i], w = g.world, i = this.i;
     if (!shotOk(sh) || !sh.s || !Array.isArray(sh.s.balls) || sh.s.balls.length !== w.balls.length) return this.out = { ok: false, why: `shot ${i}: bad`, at: i };
@@ -145,6 +132,8 @@ export class Replay {
     const k = 1 + ((c ? E.upStat(c, up).power : 0) || 0) / 100;
     return this.g.vOf(1) * Math.max(1, k) * (1 + 1e-9);
   }
+  // what a side needs to win, for 경기 보너스 (economy.js bonusOf): carom its target, 8볼 its seven and the 8, 9볼 - none to count
+  needs(s) { const g = this.g; return g.mode.table === 'carom' ? (g.targets ? g.targets[s] : g.target) || 0 : g.modeId === 'eight' ? 8 : Infinity; }
   advance(steps) {
     while (!this.out && steps > 0) {
       if (!this.running) { if (this.begin()) break; continue; }
@@ -152,11 +141,14 @@ export class Replay {
       while (steps > 0 && !P.rest(w) && this.t < 40) { P.step(w, 1 / 120); this.t += 1 / 120; steps--; }
       if (!P.rest(w) && this.t < 40) break;                                       // (out of steps for now, mid-shot)
       for (const b of w.balls) b.wz = 0;                                          // (as physics.run ends a shot)
-      const potted = w.ev.pocketed.filter(p => p.id !== 0).length, r = g.resolve().r; this.fresh = !!r.rerack;
+      const potted = w.ev.pocketed.filter(p => p.id !== 0).length, was = this.points.slice(), oppLeft = this.needs(1 - this.me) - was[1 - this.me], r = g.resolve().r; this.fresh = !!r.rerack;
       // (as the device counts them - app/50-match.js: a carom score; 스누커's own score, a foul's points to the other - QA R04;
       // a pool table's legal pots)
       if (g.mode.table === 'carom' || g.mode.scored) { if (r.pts > 0) this.points[this.me] += r.pts; if (g.mode.scored && r.give) this.points[1 - this.me] += r.give; } else if (!r.foul) this.points[this.me] += potted;
-      try { const k = shotKinds(g, this.log.shots[this.i], w.ev, r), m = this.kinds[this.me] || (this.kinds[this.me] = {}); for (const q in k) m[q] = (m[q] || 0) + k[q]; } catch (e) { /* (only counted - never stops a replay) */ }
+      let k = {};
+      try { k = shotKinds(g, this.log.shots[this.i], w.ev, r); const m = this.kinds[this.me] || (this.kinds[this.me] = {}); for (const q in k) m[q] = (m[q] || 0) + k[q]; } catch (e) { /* (only counted - never stops a replay) */ }
+      // (경기 보너스: the game's story - economy.js storyShot; it too never stops a replay)
+      try { E.storyShot(this.story, { me: this.me, got: this.points[this.me] - was[this.me], kinds: k, el: this.log.shots[this.i].el || 0, cush: w.ev.cushions || 0, rule3: (g.cushions || 0) >= 3, kiss: w.ev.kissPre > 0, pts: this.points.slice(), oppLeft, won: !!(g.over && g.over.winner === this.me) }); } catch (e) { /* (only counted) */ }
       for (const s of [0, 1]) this.behind[s] = Math.max(this.behind[s], this.points[1 - s] - this.points[s]);
       this.running = false; this.i++;
       this.lastCp = this.checkpoint();                                          // (including a win at the last step of a slice)

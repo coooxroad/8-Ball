@@ -61,7 +61,16 @@ const ECONOMY = {
   ECON_V: 5, CONVERT: 0.3,
   WIN: 150, LOSS: 25, SHARE: 150, TIER_MULT: [1, 1.1, 1.2, 1.3, 1.4, 1.5],
   STREAK_FROM: 2, STREAK_STEP: 0.1, STREAK_MAX: 0.5,
-  JACKPOT: [[10, 0.003], [5, 0.02], [2, 0.1]],
+  JACKPOT: [[10, 0.003], [5, 0.02], [2, 0.1]],   // (until 12-05 - its place taken by 경기 보너스, BONUS: jackpotOf is kept for old rooms' tests)
+  /* 경기 보너스 (owner 12-05: '대박이 운이 아니라 경기 내용에 관련됐으면' - claude/cue-highlights-and-gear-plan.md 1): a
+     ranked game's pay raised by what happened in it, all read by the server from the game's replay (server/src/check.js
+     Replay: storyShot) - never chance. Each a percent of the pay before it; a won game's added up to BONUS_CAP; a lost
+     game's (위로금, 석패) of the loss's pay. Set by web/tools/bonus-sim.js so that on average they pay what the jackpot
+     paid (a won game +20.7%). bonusOf says which a game has. */
+  /* (bonus-sim 12-05, people of one rating, 500..2000, the four games: a won game had - strike 7% · shutout 9% · dom 13% ·
+     comeback 22% · run 22% · clutch 16% · flash1 33% · flash2 26% · flash3 4%; a lost one unlucky 8% · close 13%. These
+     make a won game +18% and a lost one about +2.5% of a won game's pay: the jackpot's +20.7%.) */
+  BONUS: { strike: 50, shutout: 20, dom: 10, comeback: 15, run: 10, clutch: 5, flash1: 5, flash2: 10, flash3: 20, unlucky: 50, close: 30 }, BONUS_CAP: 100,
   // a game with an invited friend: the ranked sum × INVITE (no streak, no jackpot); one device two players: FRIEND_GAME a game;
   // the computer: CPU_WIN by the bot's tier when won, CPU_LOSS when lost - each at most its DAILY a day
   INVITE: 0.25, FRIEND_GAME: 50, CPU_WIN: [50, 64, 78, 92, 106, 120], CPU_LOSS: 15,
@@ -124,8 +133,68 @@ const rankedCoins = (points, won, o) => {
   const tier = Math.round(base * (X.TIER_MULT[tierOf(q.dama == null ? X.DAMA_START : q.dama)] || 1)) - base;
   const sb = won ? streakBonus(q.streak) : 0, streak = Math.round((base + tier) * sb);
   const jm = won && q.jack > 1 ? q.jack : 1, jack = Math.round((base + tier + streak) * (jm - 1));
-  return { base, tier, streak, sb, jm, jack, total: base + tier + streak + jack };
+  // (경기 보너스: q.bonus - bonusOf's ids; each line its percent of the pay so far, a won game's lines cut to BONUS_CAP in all)
+  const pre = base + tier + streak + jack, bonus = []; let left = won ? X.BONUS_CAP : Infinity, bt = 0;
+  for (const id of Array.isArray(q.bonus) ? q.bonus : []) { const pct = Math.min(left, X.BONUS[id] || 0); if (pct <= 0) continue; left -= pct; const c = Math.round(pre * pct / 100); bonus.push({ id, pct, coins: c }); bt += c; }
+  return { base, tier, streak, sb, jm, jack, bonus, bt, total: pre + bt };
 };
+/* The kinds of a shot that 도전과제 and 퀘스트 count (web/content/60-goals.js): from what the physics saw (ev) and how the game
+   took it (r), for the seat that played it. Pool (and 스누커): on a fair shot, each ball potted off a cushion (bank - physics
+   bankOf), each potted by a ball other than the one first struck (combo); carom: a point after three cushions or more
+   (three). Either: a pot or point with the object ball struck first more than 60% of the table's length from the cue ball
+   (long), or with draw on it (draw: struck well below the centre). Returns the counts ({ bank: 1, ... }). */
+function shotKinds(g, sh, ev, r) {
+  const w = g.world, o = {}, add = k => { o[k] = (o[k] || 0) + 1; };
+  const carom = g.mode.table === 'carom' && !g.mode.scored, scored = carom ? r.pts > 0 : !r.foul && ev.pocketed.some(p => p.id !== w.cue);
+  if (!scored) return o;
+  if (carom) { if (ev.cushions >= 3) add('three'); }
+  else for (const p of ev.pocketed) { if (p.id === w.cue) continue; if (p.rail) add('bank'); if (ev.firstHit != null && p.id !== ev.firstHit) add('combo'); }
+  const c = sh.s.balls[w.cue], f = ev.firstHit != null ? sh.s.balls[ev.firstHit] : null;
+  if (c && f && Math.hypot(f[0] - c[0], f[1] - c[1]) > 1.2 * g.P.HL) add('long');
+  if ((sh.b || 0) < -0.35) add('draw');
+  return o;
+}
+/* 경기 보너스's names, as the result shows them (50-rise.js) */
+const BONUS_NAMES = { strike: '스트라이크', shutout: '셧아웃', dom: '압도', comeback: '역전승', run: '하이런', clutch: '클러치', flash1: '나이스 샷', flash2: '쇼타임', flash3: '아티스트', unlucky: '불운 위로금', close: '석패' };
+/* The story of a game, kept shot by shot (server/src/check.js Replay, and web/tools/bonus-sim.js): each seat's shots, its
+   runs (points in one visit to the table), its 화려한 샷 (a point or pot off three cushions or more, a bank, a combination,
+   a long one, or the cue raised - and not made by a kiss before it was decided: physics ev.kissPre), the points it made by
+   such a kiss (요행 - the other side's bad luck), and whether the shot that won came with the other side one point (one
+   ball) from winning (clutch). x: { me, got (points this shot), kinds (check.js shotKinds), el, cush (ev.cushions), rule3
+   (every point needs three cushions: g.cushions >= 3), kiss (ev.kissPre > 0), pts
+   (both seats' points after it), oppLeft (what the other side still needed before it), won (this shot won the game) }. */
+const storyNew = () => ({ last: null, endOdd: false, s: [0, 1].map(() => ({ n: 0, run: 0, runMax: 0, flash: 0, odd: 0, behind: 0, clutch: false })) });
+function storyShot(S, x) {
+  const s = S.s[x.me]; if (!s) return;
+  if (S.last !== x.me) s.run = 0; S.last = x.me; s.n++;
+  if (x.got > 0) {
+    s.run += x.got; s.runMax = Math.max(s.runMax, s.run);
+    // (in a game where every point needs three cushions - 3구 here, g.cushions: five or more is the flashy one)
+    const k = x.kinds || {}, flashy = !!((x.rule3 ? (x.cush || 0) >= 5 : k.three) || k.bank || k.combo || k.long) || (x.el || 0) >= 0.3;
+    if (x.kiss) s.odd++; else if (flashy) s.flash++;
+  }
+  if (Array.isArray(x.pts)) for (const j of [0, 1]) S.s[j].behind = Math.max(S.s[j].behind, (x.pts[1 - j] || 0) - (x.pts[j] || 0));
+  if (x.won) { s.clutch = x.oppLeft <= 1; S.endOdd = !!x.kiss; }
+}
+/* What a seat's game earns (ids of ECONOMY.BONUS, in the order shown): S the story, side the seat, mode, won, pts [mine,
+   theirs], T what a seat needs to win (carom: its target; 8볼: 8 balls; 9볼: none). */
+function bonusOf(S, side, mode, won, pts, T) {
+  const me = S && S.s[side], op = S && S.s[1 - side]; if (!me || !op) return [];
+  const carom = mode === 'four' || mode === 'three', mine = (pts && pts[0]) || 0, theirs = (pts && pts[1]) || 0, o = [];
+  if (won) {
+    if (op.n === 0) o.push('strike');
+    else if (theirs === 0) o.push('shutout');
+    else if (carom ? theirs <= Math.floor(T / 3) : theirs <= (mode === 'nine' ? 1 : 2)) o.push('dom');
+    if (me.behind >= (carom ? Math.ceil(T * 0.6) : 3)) o.push('comeback');
+    if (me.runMax >= (carom ? Math.ceil(T * 0.8) : 6)) o.push('run');
+    if (me.clutch && mode !== 'nine') o.push('clutch');
+    if (me.flash >= 4) o.push('flash3'); else if (me.flash >= 2) o.push('flash2'); else if (me.flash >= 1) o.push('flash1');
+  } else {
+    if (op.odd >= 2 || S.endOdd) o.push('unlucky');
+    if (carom ? theirs - mine <= 1 : mode === 'eight' && (T || 8) - mine <= 1) o.push('close');
+  }
+  return o;
+}
 // the jackpot's multiplier for a won ranked game: r, a number in [0, 1)
 const jackpotOf = r => { let acc = 0; for (const [m, p] of ECONOMY.JACKPOT) { acc += p; if (r < acc) return m; } return 1; };
 const matchCoins = (kind, mode, points, won, o) => {
@@ -182,4 +251,4 @@ const damaAfter = (a, b, aWon, rdA, rdB) => {
   const A = one(a, ra, b, rb, s), B = one(b, rb, a, ra, 1 - s);
   return [A[0], B[0], A[1], B[1]];
 };
-if (typeof module !== 'undefined') module.exports = { ECONOMY, SOON_MODES, soonFor, RANKED_RULES, RANKED_TIERS, FAMILIES, familyOf, rankedRules, tierOf, inviteRules, matchCoins, rankedCoins, shareOf, streakBonus, jackpotOf, divisionOf, DIV_NAMES, upCost, upStat, upRoom, UP_STATS, upOrder, upAt, upNext, tourPayout, priceOf, damaAfter, rdNow };
+if (typeof module !== 'undefined') module.exports = { ECONOMY, SOON_MODES, soonFor, RANKED_RULES, RANKED_TIERS, FAMILIES, familyOf, rankedRules, tierOf, inviteRules, matchCoins, rankedCoins, shotKinds, BONUS_NAMES, storyNew, storyShot, bonusOf, shareOf, streakBonus, jackpotOf, divisionOf, DIV_NAMES, upCost, upStat, upRoom, UP_STATS, upOrder, upAt, upNext, tourPayout, priceOf, damaAfter, rdNow };

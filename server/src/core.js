@@ -283,7 +283,7 @@ export class VaultCore {
     const log = this.get('adminLog', []); log.unshift({ at: Date.now(), by: String(by || ''), why: 'fair play refund', did: `${f} +${Math.round(dama)} (room ${room.slice(0, 8)})` }); this.set('adminLog', log.slice(0, 50));
     return { ok: true, dama: v };
   }
-  ranked({ room, mode, won, draw, coins, dama, kind, rd, rec, opp, points, kinds, behind, jm }) {
+  ranked({ room, mode, won, draw, coins, dama, kind, rd, rec, opp, points, kinds, behind, jm, bonus }) {
     if (typeof room !== 'string' || !/^[0-9a-f]{32}$/.test(room)) return { ok: false, why: 'no room' };
     return this.once('room-' + room, () => {
       // (증강 당구 - kind 'arcade' - moves no rating either, and is kept as its own kind)
@@ -305,7 +305,7 @@ export class VaultCore {
       if (!inv) this.keepGame(room, mode, !!won, c, rec);
       // (a game with a friend: the two's record - friends-core.js; ranked.js payouts gives the other side)
       if (kind === 'invite' && Array.isArray(opp)) this.fr.record(opp, !!won, !!draw);
-      if (kind !== 'arcade') this.bumpGame({ mode, won: !!won, draw: !!draw, ranked: !inv, friend: kind === 'invite', points, kinds, behind, jm });
+      if (kind !== 'arcade') this.bumpGame({ mode, won: !!won, draw: !!draw, ranked: !inv, friend: kind === 'invite', points, kinds, behind, jm, bonus });
       return { ok: true };
     });
   }
@@ -519,7 +519,8 @@ export class VaultCore {
     this.set('legacy', id); this.give('title', id); return { ok: true, me: this.me() };
   }
   /* A game ended (ranked, with a friend, the computer, one device): what it adds to the counters (content/60-goals.js). g:
-     { mode, won, draw, ranked, friend, cpu, points: [mine, theirs], kinds: this side's shot kinds, behind, jm } */
+     { mode, won, draw, ranked, friend, cpu, points: [mine, theirs], kinds: this side's shot kinds, behind, jm, bonus: the
+     경기 보너스 had (a ranked game's - economy.js bonusOf; counted as b:<id>, and b:show for 쇼타임 or 아티스트) } */
   bumpGame(g) {
     const n = { games: 1, ['g:' + g.mode]: 1 }, k = g.kinds && typeof g.kinds === 'object' ? g.kinds : {};
     if (g.won) n.wins = 1;
@@ -527,8 +528,11 @@ export class VaultCore {
     if (g.friend) n.friend = 1; if (g.cpu) n.cpu = 1;
     for (const q of ['bank', 'combo', 'three', 'long', 'draw']) if (k[q] > 0) n[q] = Math.min(60, k[q] | 0);
     const h = new Date(Date.now() + 9 * 3600000).getUTCHours(); if (h >= 22 || h < 4) n.night = 1;
-    if (g.won && (g.behind | 0) >= 3) n.comeback = 1;
-    if (g.won && Array.isArray(g.points) && (g.points[0] | 0) > 0 && (g.points[1] | 0) === 0) n.shutout = 1;
+    const b = Array.isArray(g.bonus) ? g.bonus.filter(x => typeof x === 'string' && E.ECONOMY.BONUS[x]) : null;
+    if (b) { for (const x of b) n['b:' + x] = 1; if (b.includes('flash2') || b.includes('flash3')) n['b:show'] = 1; }
+    // (역전승 and 셧아웃: a ranked game's as its bonus says - the same rule; other games as before)
+    if (g.won && (b ? b.includes('comeback') : (g.behind | 0) >= 3)) n.comeback = 1;
+    if (g.won && (b ? b.includes('shutout') || b.includes('strike') : Array.isArray(g.points) && (g.points[0] | 0) > 0 && (g.points[1] | 0) === 0)) n.shutout = 1;
     if (g.ranked && g.jm === 10) n.jack10 = 1;
     this.bump(n, { rbest: g.ranked && g.won ? this.get('streak', 0) : null });
   }

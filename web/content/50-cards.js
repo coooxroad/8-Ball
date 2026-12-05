@@ -44,12 +44,17 @@ const TITLES = [
   { id: 'spin', name: '회전의 마법사', rarity: 2, kind: 'star', hue: '#cf8bff' },
   { id: 'puzzler', name: '퍼즐 탐정', rarity: 2, kind: 'puzzle', hue: '#9d6bff' },
   { id: 'calm', name: '침착한 승부사', rarity: 2, kind: 'heart', hue: '#b98aff' },
+  { id: 'unbowed', name: '불굴', rarity: 1, kind: 'heart', hue: '#8fb0c8' },
+  { id: 'showman', name: '쇼맨', rarity: 2, kind: 'star', hue: '#ffb347' },
+  { id: 'highrun', name: '하이런 머신', rarity: 2, kind: 'flame', hue: '#ff8a3c' },
+  { id: 'clutch', name: '강심장', rarity: 2, kind: 'heart', hue: '#ff6b8a' },
+  { id: 'dominator', name: '압도자', rarity: 3, kind: 'gem' },
   { id: 'cushion', name: '쿠션 위의 손', rarity: 3, kind: 'bank' },
   { id: 'regular', name: '당구장 터줏대감', rarity: 3, kind: 'cue', hue: '#ff7a5c' },
   { id: 'dia-eye', name: '다이아의 눈', rarity: 3, kind: 'gem', hue: '#ff6f8a' },
   { id: 'shutout', name: '완봉승', rarity: 3, kind: 'star', hue: '#ff4d6d' },
   { id: 'unstoppable', name: '멈추지 않는 큐', rarity: 4, kind: 'flame' },
-  { id: 'lucky', name: '대박 손', rarity: 4, kind: 'star' },
+  { id: 'lucky', name: '스트라이크', rarity: 4, kind: 'star' },   // (12-05: was '대박 손' - its 도전과제 a strike now)
   { id: 'pro', name: '프로', rarity: 4, kind: 'gem' },
 ];
 if (typeof module !== 'undefined') module.exports = { CARD_BGS, TITLES };

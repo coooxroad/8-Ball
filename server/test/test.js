@@ -990,6 +990,22 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
   ok(E.rankedCoins([3, 3], true, { streak: 0 }).streak === 0 && E.rankedCoins([3, 3], true, { streak: 1 }).sb === 0.1, 'v5: the streak from the second win in a row');
   let jk = 0; const rnd = E.seededRandom(7); for (let i = 0; i < 20000; i++) if (E.jackpotOf(rnd()) > 1) jk++;
   ok(Math.abs(jk / 20000 - 0.123) < 0.01, `v5: the jackpot's chances as shown (${(jk / 200).toFixed(1)}%)`);
+  // 경기 보너스 (12-05): the story of a game, read shot by shot, and what it earns - never chance
+  {
+    const S = E.storyNew(), sh = (me, got, x = {}) => E.storyShot(S, Object.assign({ me, got, kinds: {}, el: 0, kiss: false, oppLeft: 9, won: false }, x));
+    sh(1, 1, { pts: [0, 1] }); sh(1, 1, { pts: [0, 2], kinds: { bank: 1 } }); sh(1, 1, { pts: [0, 3] }); sh(1, 0, { pts: [0, 3] });
+    sh(0, 1, { pts: [1, 3], kinds: { three: 1 } }); sh(0, 1, { pts: [2, 3], kiss: true }); sh(0, 1, { pts: [3, 3], kinds: { long: 1 } }); sh(0, 1, { pts: [4, 3] }); sh(0, 1, { pts: [5, 3], oppLeft: 2, won: true });
+    const b0 = E.bonusOf(S, 0, 'four', true, [5, 3], 5), b1 = E.bonusOf(S, 1, 'four', false, [3, 5], 5);
+    ok(b0.join() === 'comeback,run,flash2' && S.s[0].odd === 1 && S.s[1].flash === 1, `v5: 경기 보너스 read from the story - a comeback, a run of 5, two flashy points (a kiss's not) (${b0} | ${b1})`);
+    const S2 = E.storyNew(); E.storyShot(S2, { me: 0, got: 5, pts: [5, 0], oppLeft: 5, won: true, kinds: {} });
+    ok(E.bonusOf(S2, 0, 'four', true, [5, 0], 5).includes('strike') && !E.bonusOf(S2, 0, 'four', true, [5, 0], 5).includes('shutout'), 'v5: a strike - the other never at the table');
+    const c = E.rankedCoins([5, 3], true, { dama: 1150, bonus: ['strike', 'comeback', 'run'] }), pre = c.base + c.tier + c.streak;
+    ok(c.bonus.reduce((a, x) => a + x.pct, 0) === Math.min(X.BONUS_CAP, X.BONUS.strike + X.BONUS.comeback + X.BONUS.run) && c.total === pre + c.bt && c.jm === 1, `v5: a won game's bonuses added up, to the cap at most (${JSON.stringify(c.bonus)})`);
+    const cc = E.rankedCoins([5, 0], true, { dama: 1150, bonus: Object.keys(X.BONUS) });
+    ok(cc.bonus.reduce((a, x) => a + x.pct, 0) === X.BONUS_CAP, 'v5: never past the cap');
+    const l = E.rankedCoins([3, 5], false, { dama: 1150, bonus: ['unlucky', 'close'] });
+    ok(l.bt === Math.round((l.base + l.tier) * X.BONUS.unlucky / 100) + Math.round((l.base + l.tier) * X.BONUS.close / 100), `v5: a lost game's 위로금 and 석패 on the loss's pay (${l.bt})`);
+  }
   ok(E.divisionOf(599).d === 0 && E.divisionOf(600).d === 1 && E.divisionOf(799).d === 2 && E.divisionOf(1100).d === 0 && E.divisionOf(1399).d === 2 && E.divisionOf(2400).d === null, 'v5: divisions III · II · I, 브론즈 from 600 and 700, 프로 not divided');
   // a vault: the streak, a division's first prize, the counters and the titles they open
   const v = vault(); v.init('h');

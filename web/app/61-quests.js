@@ -45,8 +45,8 @@ const questSheet = {
       el('h3', null, [document.createTextNode('오늘'), el('small', { text: `${hh}시간 ${mm}분 뒤 바뀜` })]),
       ...q.day.list.map(x => row('day', x, !q.day.swap)), all('day', q.day.list, q.day.all),
       el('div', { class: 'wk' }, [el('h3', null, [document.createTextNode('이번 주'), el('small', { text: '월요일에 바뀜' })]), ...q.week.list.map(x => row('week', x, false)), all('week', q.week.list, q.week.all)]),
-      // (경제 v5's chances, said where they are looked for: the jackpot's - 확률 공개 - and the streak's)
-      el('p', { class: 'odds', text: `랭킹전에서 이기면 대박 ${ECONOMY.JACKPOT.map(([m, p]) => `×${m} ${+(p * 100).toFixed(1)}%`).join(' · ')} · 연승 불꽃 ${ECONOMY.STREAK_FROM}연승부터 +${ECONOMY.STREAK_STEP * 100}%씩 최대 +${ECONOMY.STREAK_MAX * 100}%` })]);
+      // (what raises a ranked game's pay, said where it is looked for: 경기 보너스 - no chance in it, 12-05 - and the streak)
+      el('p', { class: 'odds', text: `랭킹전 경기 보너스: 스트라이크 · 셧아웃 · 압도 · 역전승 · 하이런 · 클러치 · 화려한 샷(나이스 샷 · 쇼타임 · 아티스트), 진 판엔 불운 위로금 · 석패 (이긴 판 최대 +${ECONOMY.BONUS_CAP}%) · 연승 불꽃 ${ECONOMY.STREAK_FROM}연승부터 +${Math.round(ECONOMY.STREAK_STEP * 100)}%씩 최대 +${Math.round(ECONOMY.STREAK_MAX * 100)}%` })]);
     const board = el('div', { class: 'board' }, [el('img', { class: 'clip', src: 'ui/quest-clip.webp', alt: '' }), paper]);
     const box = el('div', { id: 'questSheet', role: 'dialog', 'aria-label': '퀘스트' }, [el('button', { class: 'qx', 'aria-label': '닫기', onclick: onTap(() => questSheet.close()) }), board]);
     box.addEventListener('pointerdown', e => { if (e.target === box) { questSheet.close(); } });

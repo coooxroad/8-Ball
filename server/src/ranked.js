@@ -661,7 +661,7 @@ export class RoomCore {
     if (winner == null && why !== 'draw' && end.standIn && !standInMayResign(g)) { winner = 1; why = 'a resign that does not fit'; }
     if (winner == null && why !== 'draw' && end.loser != null) winner = 1 - end.loser;
     // (the shots' kinds and how far behind each side was, for 도전과제 and 퀘스트 - check.js shotKinds; the vault counts them)
-    if (out.ok) this.set('kb', { kinds: out.kinds || null, behind: out.behind || null });
+    if (out.ok) this.set('kb', { kinds: out.kinds || null, behind: out.behind || null, story: out.story || null, T: [0, 1].map(s => { const n = g.mode.table === 'carom' ? (g.targets ? g.targets[s] : g.target) || 0 : g.modeId === 'eight' ? 8 : null; return n; }) });
     this.result(winner, points, why);
     return false;
   }
@@ -674,12 +674,14 @@ export class RoomCore {
     if (winner != null || (inv && why === 'draw')) {
       if (rated) { const r = E.damaAfter(seats[0].dama, seats[1].dama, winner === 0, seats[0].rd, seats[1].rd); res.dama = [r[0], r[1]]; res.rd = [r[2], r[3]]; }
       /* (경제 v5 - economy.js rankedCoins: a ranked game's pay in its steps, the streak the vault's (the seat's gear.fire,
-         from its ticket) and the jackpot rolled here; res.pay: each seat's steps, as the result counts them up) */
+         from its ticket); res.pay: each seat's steps, as the result counts them up. 경기 보너스 (owner 12-05, in the
+         jackpot's place - nothing rolled any more): what the replay's story says the game had, economy.js bonusOf) */
+      const kb = this.get('kb', null) || {};
       res.pay = seats.map(() => null);
       for (let s = 0; s < n; s++) {
         if (seats[s].bot) continue;
         const mine = sideOf(s) ? [points[1], points[0]] : points, won = winner === sideOf(s), g = seats[s].gear || {};
-        if (rated) { const p = E.rankedCoins(mine, won, { dama: seats[s].dama, streak: g.fire | 0, jack: won ? E.jackpotOf(Math.random()) : 1 }); res.pay[s] = p; res.coins[s] = p.total; }
+        if (rated) { const T = Array.isArray(kb.T) ? kb.T[sideOf(s)] : null, bonus = kb.story ? E.bonusOf(kb.story, sideOf(s), r.mode, won, mine, T == null ? Infinity : T) : []; const p = E.rankedCoins(mine, won, { dama: seats[s].dama, streak: g.fire | 0, bonus }); res.pay[s] = p; res.coins[s] = p.total; }
         else res.coins[s] = E.matchCoins(inv ? 'invite' : r.kind, r.mode, mine, won, { dama: seats[s].dama });
       }
     }
@@ -710,6 +712,8 @@ export class RoomCore {
         points: Array.isArray(res.points) ? (sideOf(s) ? [res.points[1], res.points[0]] : res.points.slice(0, 2)) : undefined,
         kinds: ((this.get('kb', null) || {}).kinds || [])[sideOf(s)] || undefined, behind: ((this.get('kb', null) || {}).behind || [])[sideOf(s)] || undefined,
         jm: res.pay && res.pay[s] ? res.pay[s].jm : undefined,
+        // (경기 보너스 had: their ids - the vault counts them for 도전과제, core.js bump)
+        bonus: res.pay && res.pay[s] && res.pay[s].bonus && res.pay[s].bonus.length ? res.pay[s].bonus.map(b => b.id) : undefined,
         rec: (this.get('recs', null) || [])[s] || undefined,
         // (a game with a friend between two: the other one, for the two's record - friends-core.js record)
         opp: r.kind === 'invite' && seats.length === 2 && seats[1 - s].acct && !seats[1 - s].bot ? [seats[1 - s].acct] : undefined } }));

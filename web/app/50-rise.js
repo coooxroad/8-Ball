@@ -9,9 +9,17 @@
    → 골드 II'), the first time '+500 단계 첫 도달' (economy.js DIV_PRIZE; this device's record of divisions seen, prefs.divSeen)
    - and runs on in the new one; a loss out of one shows the one below, the red coming down from the top. Near the next
    tier (division I, from 70% of it) the ball is painted over in the next tier's ball from below. Then the coins (경제 v5:
-   o.pay - the room's steps, economy.js rankedCoins): 승리 기본 → 티어 → 연승 불꽃 → 대박, counted up line by line, a jackpot
+   o.pay - the room's steps, economy.js rankedCoins): 승리 기본 → 티어 → 연승 불꽃 → 경기 보너스 (12-05, the jackpot's place), counted up line by line, a bonus
    raining coins, all of it flying into the purse. A tap skips to the end and goes on. rise.run(o, done): o = { from, to,
    coins, pay? }; done() shows the receipt. */
+/* 경기 보너스 on the receipt (owner 12-05: light, as the jackpot's line was - each its name, its small mark and colour,
+   style/51-outro.css .bn): the 도전과제 it leads to, as far as this game takes it ('도전과제 7/10'; none once met) */
+function bonusGoal(id) {
+  const n = id === 'flash2' || id === 'flash3' ? 'b:show' : id === 'comeback' ? 'comeback' : id === 'strike' || id === 'shutout' ? (id === 'strike' ? 'b:strike' : 'shutout') : 'b:' + id;
+  const a = ACHIEVEMENTS.find(q => q.n === n), c = net.me && net.me.counts ? net.me.counts[n] || 0 : null;
+  if (!a || c == null || c >= a.need) return null;
+  return `도전과제 ${Math.min(a.need, c + 1)}/${a.need}`;
+}
 const rise = {
   box: null, raf: 0, t: 0, done: null, end: 3.4,
   run(o, done) {
@@ -36,7 +44,7 @@ const rise = {
     const first = gain && B.d != null && (B.i > A.i || B.d !== A.d) && !prefs.divSeen.includes(`${B.i}:${B.d}`);
     if (first) { prefs.divSeen.push(`${B.i}:${B.d}`); savePrefs(); }
     // the coins' lines (경제 v5), each in turn after the ring
-    const steps = !pay ? [] : [['승리 기본', pay.base], [`${A.name} ×${(ECONOMY.TIER_MULT[A.i] || 1).toFixed(1)}`, pay.tier], pay.streak ? [`${Math.round(pay.sb * 100)}% 연승`, pay.streak, 'fire'] : null, pay.jm > 1 ? [`대박 ×${pay.jm}!`, pay.jack, 'jack'] : null].filter(q => q && (q[1] || q[2]));
+    const steps = !pay ? [] : [['승리 기본', pay.base], [`${A.name} ×${(ECONOMY.TIER_MULT[A.i] || 1).toFixed(1)}`, pay.tier], pay.streak ? [`${Math.round(pay.sb * 100)}% 연승`, pay.streak, 'fire'] : null, pay.jm > 1 ? [`대박 ×${pay.jm}!`, pay.jack, 'jack'] : null, ...(pay.bonus || []).map(x => [`${BONUS_NAMES[x.id] || x.id} +${x.pct}%`, x.coins, 'bn b-' + x.id, bonusGoal(x.id)])].filter(q => q && (q[1] || q[2]));
     if (!pay && !gain) steps.length = 0;
     const ringEnd = rise.at(o, 0).up ? 2.5 : 1.9, payAt = ringEnd + 0.2, step = 0.45;
     rise.end = (pay ? payAt + steps.length * step + 1.4 : ringEnd + 1.5);
@@ -81,9 +89,9 @@ const rise = {
       // the coins: their lines one by one (경제 v5), then all of it up into the purse
       if (pay) {
         while (shownLines < steps.length && t > payAt + shownLines * step) {
-          const [k, v, cls] = steps[shownLines++], row = el('div', { class: 'rs-line' + (cls ? ' ' + cls : '') }, [cls === 'fire' ? fireTag(Math.round(pay.sb / ECONOMY.STREAK_STEP) + ECONOMY.STREAK_FROM - 1) : null, el('span', { text: k }), el('b', { text: (v >= 0 ? '+' : '') + v.toLocaleString('ko-KR') })]);
+          const [k, v, cls, goal] = steps[shownLines++], row = el('div', { class: 'rs-line' + (cls ? ' ' + cls : '') }, [cls === 'fire' ? fireTag(Math.round(pay.sb / ECONOMY.STREAK_STEP) + ECONOMY.STREAK_FROM - 1) : null, cls && cls.startsWith('bn') ? el('i', { class: 'bi' }) : null, el('span', { text: k }), goal ? el('small', { class: 'bg', text: goal }) : null, el('b', { text: (v >= 0 ? '+' : '') + v.toLocaleString('ko-KR') })]);
           lines.appendChild(row); SND.tap();
-          if (cls === 'jack') { box.classList.add('jack'); rise.rain(box); SND.good(); }
+          if (cls === 'jack' || (cls && cls.startsWith('bn') && !box.classList.contains('jack'))) { box.classList.add('jack'); rise.rain(box); SND.good(); }   // (경기 보너스: the rain once, at its first line)
         }
         if (shownLines === steps.length && t > payAt + steps.length * step && !lines.querySelector('.tot')) lines.appendChild(el('div', { class: 'rs-line tot' }, [el('i'), el('b', { text: pay.total.toLocaleString('ko-KR') })]));
       }

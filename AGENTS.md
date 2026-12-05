@@ -346,6 +346,7 @@ sound: { file: 'glass-break' }                  // web/sound/glass-break.mp3(.og
     (로그의 `bot`), 종류마다 하루 상한(`DAILY`, 금고 `capped`). 가격 1,000·7,500·25,000·60,000·다이아 600. RD 바닥 90.
   - 티어 단계 III·II·I(`divisionOf`, 앱 `tierAt`의 `dname`·`dnext`), 단계 처음 도달 500, 티어 처음 도달 `PROMO_PRIZE[티어]`.
   - 큐 강화 `/v1/upgrade`(금고 `up:<큐>` = `upAt(큐, 단계)`, 정해진 길 — `upOrder`/`upAt`/`upNext`/`upCost`; `/v1/regroup`는 12-05에 없어짐), 방의 세기 검사(`check.js vMax`)도 강화분을 본다. 즐겨찾기 `/v1/fav`(금고 `fav`).
+  - 경기 보너스(대박 대체, 12-05): 방이 다시 돌린 경기의 이야기(`check.js Replay.story` → `economy.js bonusOf`)로 `rankedCoins(..., { bonus })`; 무작위 없음. %·조건을 바꾸면 `node web/tools/bonus-sim.js`로 평균이 이긴 판 +20.7% 근처인지 본다.
   - 도전과제·퀘스트: `web/content/60-goals.js`(카운터 이름과 뜻은 파일 맨 위). 금고 `bump`가 세고 `goalsCheck`가 칭호·배경·코인을 준다.
     샷 종류(뱅크·콤비·쓰리쿠션·장거리·끌어치기)는 서버가 다시 칠 때 `check.js shotKinds`(물리의 `pocketed[].rail`). 퀘스트는 `/v1/quest/claim`·`swap`.
   - 칭호 = 도전과제(`content/50-cards.js` TITLES, 'none' 빼고 모두 금고의 owned), 선수증 공 고르기 `/v1/show`(친구·상대 소개에도).
