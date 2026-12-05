@@ -1,4 +1,21 @@
 /* ================= flow: a match between two players (or one and the computer) ================= */
+/* 디버그 · 대신 치기 (owner 12-05: testing by playing every shot took long): on a debug account with it on, this device's
+   own turns are played by the computer as a person of the chosen rating plays (the ranked stand-ins' own way - ai/51-people.js
+   personaFor, its skill and level by rating). Its shots go wherever this player's go - to a ranked room as this player's.
+   (20-sheets.js sheetDebug: on/off and the rating) */
+const dbgAutoP = { r: null, p: null };
+function dbgAuto() {
+  if (!net.debug || !prefs.dbgAuto || !game || !game.aiPlan || !game.aiPlan.personaFor) return null;
+  const o = match.ctx.online; if (o && (o.watch || !ranked.ours(o))) return null;
+  const r = Math.max(100, Math.min(2600, +prefs.dbgAutoR || 1100));
+  if (dbgAutoP.r !== r) { dbgAutoP.r = r; dbgAutoP.p = game.aiPlan.personaFor(r, Math.random, {}, true); }
+  const me = game.turn, P = dbgAutoP.p, other = game.levels ? game.levels[1 - me] : game.level;
+  if (!game.personas) game.personas = [null, null]; else game.personas = game.personas.slice();
+  game.personas[me] = P;
+  game.levels = me ? [other, P.level] : [P.level, other];
+  return { think: 0.5, showSpin: true, ai: true, plan: a => ranked.planOf(aiAsk(a), false) };
+}
+
 const match = {
   quiet: false, save: true,
   ctx: null,                                              // who is playing what, and under which rules
@@ -47,7 +64,7 @@ const match = {
   // the shot clock ran out: the turn goes over, as game.timeout() says
   timeout() { if (match.log) match.log.shots.push({ timeout: true }); if (match.ctx.online) ranked.timedOut(); const out = game.timeout(); if (game.over) { toast(out.msg, out.kind, out.dur); return match.finish(); } if (match.innings) match.innings[game.turn]++; SND.bad(); toast(out.msg, out.kind, out.dur); flashOut(out.dur); match.cue(); beginTurn(false); snapshot(); },
   guide: () => GUIDE_STD,
-  auto: () => match.ctx.online ? ranked.auto(match.ctx.online) : game.players[game.turn].ai ? (botTalk.say('think', 0.22, 0.3), { think: 0.5, showSpin: true, ai: true, plan(a) { const p = aiAsk(a); if (!p) return null; botTalk.plan = p.decision || null; if ((p.el || 0) > 0.3) botTalk.say('trick', 0.85, 0.1); return { angle: p.angle, V: p.V, a: p.a || 0, b: p.b || 0, el: p.el || 0, pos: p.pos }; } }) : null,
+  auto: () => (match.ctx.online ? ranked.auto(match.ctx.online) : game.players[game.turn].ai ? (botTalk.say('think', 0.22, 0.3), { think: 0.5, showSpin: true, ai: true, plan(a) { const p = aiAsk(a); if (!p) return null; botTalk.plan = p.decision || null; if ((p.el || 0) > 0.3) botTalk.say('trick', 0.85, 0.1); return { angle: p.angle, V: p.V, a: p.a || 0, b: p.b || 0, el: p.el || 0, pos: p.pos }; } }) : null) || dbgAuto(),
   beforeShot(V, a, b, el) {
     if (match.log) match.log.shots.push({ s: JSON.parse(JSON.stringify(highlights.snapshot(game.world))), aim: st.aim, V, a, b, el: el || 0, inHand: !!game.placing, t: game.turn });
     if (match.ctx.online) ranked.struck(JSON.parse(JSON.stringify(highlights.snapshot(game.world))), V, a, b, el);

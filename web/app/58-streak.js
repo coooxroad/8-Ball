@@ -106,7 +106,9 @@ function fireOn(av, k) {
   fireLight();
 }
 // the 선수증's badge only (owner 11-23: not the bar's too)
-function streakPaint() { for (const a of document.querySelectorAll('.mn-pc.me .av')) fireOn(a, 1); }
+// (k .82: the fire hugs the brass ring - ui/ring.webp's ring ends at .81 of the box; owner 12-05: at 1 a dark rim and a gap
+// showed round it, as a broken edge)
+function streakPaint() { for (const a of document.querySelectorAll('.mn-pc.me .av')) fireOn(a, 0.82); }
 
 /* ---- the celebration (S4): drawn flames (no emoji - owner 11-22), the plain one (F1) and, for a saved day, the faceted ice
    one (F3) */
