@@ -174,7 +174,7 @@
 .up-go b{font:900 18px var(--ui-font)}.up-go:disabled{filter:saturate(.2) brightness(.6);cursor:default}.up-go.short{filter:saturate(.5)}
 .up-cost{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 5px;border-radius:999px;background:rgba(0,0,0,.25);color:#fff;font:700 16px var(--num)}
 .up-cost i{width:18px;height:18px;background:url(ui/coin.webp) center/contain no-repeat}
-.dk-card .upb{position:absolute;right:8%;bottom:16%;z-index:3;padding:1px 7px;border-radius:7px;background:linear-gradient(#ffe39a,#d6941f);color:#3a2504;font:800 13px var(--num);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+#app.desk .dk-card .upb{position:absolute;left:44px;right:auto;top:6px;bottom:auto;translate:none;transform:none;line-height:1.35;z-index:3;padding:1px 7px;border-radius:7px;background:linear-gradient(#ffe39a,#d6941f);color:#3a2504;font:800 13px var(--num);box-shadow:0 2px 0 rgba(0,0,0,.35)}
 #cueForge{position:fixed;inset:0;z-index:600;background:radial-gradient(ellipse 70% 60% at 50% 46%,rgba(40,24,6,.86),rgba(0,0,0,.95));animation:qs-in .2s ease-out;overflow:hidden}
 #cueForge.out{transition:.3s;opacity:0}
 #cueForge .cf-rays{position:absolute;left:50%;top:44%;width:160vmax;height:160vmax;translate:-50% -50%;background:repeating-conic-gradient(rgba(255,214,120,.16) 0 5deg,transparent 5deg 16deg);-webkit-mask:radial-gradient(circle,#000 5%,transparent 45%);mask:radial-gradient(circle,#000 5%,transparent 45%);animation:rsRays 3s ease-out both}

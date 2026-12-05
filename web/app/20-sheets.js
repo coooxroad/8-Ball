@@ -25,6 +25,9 @@ function sheetSettings() {
     segRow('소리', [[true, '켬'], [false, '끔']], prefs.sound, v => { prefs.sound = v; savePrefs(); if (v) SND.init(); }),
     segRow('음악', [[true, '켬'], [false, '끔']], prefs.music !== false, v => { prefs.music = v; savePrefs(); MUSIC.setOn(v); }),
     flatBtn('하이라이트 · ' + (reel.STYLES.find(x => x[0] === prefs.edit) || [0, '편집 랜덤'])[1] + ' · 노래 ' + SND.song.list.length + '곡', sheetSong),
+    // (경기 효과: the cushion's glow and the close call's zoom - scene/58-glow.js, 41-feel.js; 진동: a reward's buzz - 50-rise.js buzz)
+    segRow('경기 효과', [[true, '켬'], [false, '끔']], prefs.feel !== false, v => { prefs.feel = v; savePrefs(); }),
+    window.CueAndroid || navigator.vibrate ? segRow('진동', [[true, '켬'], [false, '끔']], prefs.vib !== false, v => { prefs.vib = v; savePrefs(); if (v) buzz(20); }) : null,
     segRow('샷 시간', [[0, '끔'], [30, '30초'], [40, '40초'], [60, '60초']], prefs.shotClock || 0, v => { prefs.shotClock = v; savePrefs(); }),
     // (오발 방지: 80-input.js dialGuard - the bar let go while the dial turns holds the shot for a tap)
     segRow('오발 방지', [[true, '켬'], [false, '끔']], prefs.safeShot !== false, v => { prefs.safeShot = v; savePrefs(); }),

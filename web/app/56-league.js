@@ -48,11 +48,52 @@ const vsIntro = {
         if (hz) { vsIntro.blur(0); hz.animate(Array.from({ length: 11 }, (_, i) => ({ opacity: 1 - (i / 10) ** 2 })), { duration: T, fill: 'forwards' }); }
         else { const t0 = performance.now(), tick = () => { const p = Math.min(1, (performance.now() - t0) / T); vsIntro.blur(1 - p * p); if (p < 1 && vsIntro.on) vsIntro.raf = requestAnimationFrame(tick); };
           vsIntro.raf = requestAnimationFrame(tick); }
-        later(2350, () => box.classList.add('away'));
-        later(2750, () => vsIntro.stop(true));
+        // (a player on a ranked run of wins: as the cards come to rest, the case goes up in the run's flame - '몇 연승 중'
+        // under it - and the cards wait a little longer for it to be read: owner 12-05)
+        const fire = [...box.querySelectorAll('.vs-card[data-fire]')], more = fire.length ? 700 : 0;
+        if (fire.length) later(1250, () => vsIntro.flare(box, fire));
+        later(2350 + more, () => box.classList.add('away'));
+        later(2750 + more, () => vsIntro.stop(true));
       };
       vsIntro.raf = requestAnimationFrame(open);
     });
+  },
+  // the run's flame round each such card: flames bursting up round its case ('화르륵') and dying down, 'n연승 중' under it
+  flare(box, cards) {
+    const COL = { 2: ['#ff4d3a', '#ff9a5a'], 3: ['#f7b32b', '#ffd970'], 4: ['#2fd6b5', '#8ff5df'], 5: ['#a46bff', '#d9b8ff'] };
+    SND.fx('fx-fire', 0.55); buzz(25, 140);
+    for (const vc of cards) {
+      const n = +vc.dataset.fire, [c0, c1] = COL[Math.min(5, n)], r = (vc.querySelector('.g3') || vc).getBoundingClientRect(), pad = 70;
+      const W = Math.round(r.width + pad * 2), H = Math.round(r.height + pad * 2), dpr = Math.min(2, devicePixelRatio || 1);
+      const cv = el('canvas', { class: 'vs-flame', 'aria-hidden': 'true', style: `left:${(r.left - pad).toFixed(1)}px;top:${(r.top - pad).toFixed(1)}px;width:${W}px;height:${H}px` });
+      cv.width = W * dpr; cv.height = H * dpr; box.appendChild(cv);
+      const g = cv.getContext('2d'); g.scale(dpr, dpr);
+      const ps = [], x0 = pad, y0 = pad, x1 = pad + r.width, y1 = pad + r.height, t0 = performance.now();
+      // a point on the case's edge: mostly its foot and sides, the flames climbing them
+      const edge = () => { const u = Math.random(); return u < 0.4 ? [x0 + Math.random() * (x1 - x0), y1] : u < 0.7 ? [x0, y0 + Math.random() * (y1 - y0)] : u < 1 ? [x1, y0 + Math.random() * (y1 - y0)] : [x0, y0]; };
+      const tick = () => {
+        if (!cv.isConnected) return;
+        const t = (performance.now() - t0) / 1000, rate = t < 0.08 ? 0 : t < 0.2 ? 90 : t < 0.6 ? 46 : t < 1.3 ? 46 * (1 - (t - 0.6) / 0.7) : 0;
+        for (let i = 0; i < rate; i++) { const [x, y] = edge(); ps.push({ x, y, vx: (Math.random() - 0.5) * 30 + (x === x0 ? -18 : x === x1 ? 18 : 0), vy: -(120 + Math.random() * 240), s: 16 + Math.random() * 26, l: 0.5 + Math.random() * 0.55, a: 0 }); }
+        g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+        // (the case's own glow behind the flames, swelling with them)
+        const glow = Math.max(0, Math.min(1, (t - 0.1) / 0.25)) * Math.max(0, 1 - Math.max(0, t - 0.9) / 0.9);
+        if (glow > 0) { g.shadowColor = c0; g.shadowBlur = 40 * glow; g.strokeStyle = c1; g.globalAlpha = 0.8 * glow; g.lineWidth = 4; g.strokeRect(x0 + 2, y0 + 2, x1 - x0 - 4, y1 - y0 - 4); g.shadowBlur = 0; }
+        for (let i = ps.length - 1; i >= 0; i--) {
+          const p = ps[i]; p.a += 1 / 60; if (p.a > p.l) { ps.splice(i, 1); continue; }
+          p.x += p.vx / 60 + Math.sin(p.a * 14 + p.s) * 0.6; p.y += p.vy / 60; p.vy *= 0.985;
+          const f = 1 - p.a / p.l, rad = p.s * (0.4 + 0.6 * f), gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+          gr.addColorStop(0, f > 0.6 ? '#fff6dc' : c1); gr.addColorStop(0.35, c0); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.globalAlpha = Math.min(1, f * 1.4) * 0.55; g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, rad, 0, 7); g.fill();
+        }
+        g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        if (t < 2.4) requestAnimationFrame(tick); else cv.remove();
+      };
+      requestAnimationFrame(tick);
+      const tag = el('div', { class: 'vs-run', style: `left:${(r.left + r.width / 2).toFixed(1)}px;top:${(r.bottom + 10).toFixed(1)}px;--fc:${c0}` }, [fireTag(n), el('b', { text: `${n}연승 중` })]);
+      box.appendChild(tag);
+      tag.animate([{ opacity: 0, transform: 'translate(-50%,10px) scale(.8)' }, { opacity: 1, transform: 'translate(-50%,0) scale(1.08)', offset: 0.6 }, { opacity: 1, transform: 'translate(-50%,0) scale(1)' }], { duration: 420, delay: 380, easing: 'cubic-bezier(.2,1.4,.4,1)', fill: 'both' });
+    }
   },
   // the table under the opening, blurred and dimmed as the filter makes it, as a small picture over the live one (null: the
   // 3D's picture could not be read - it is read in the frame it was drawn in, after the game's own frame)
@@ -81,7 +122,7 @@ const vsIntro = {
   layer(seats, mode) {
     // (each card in its glass case, swinging in about its slot - 37-desk-menu.js glassCase, 38-glass3d.js, 79-league.css)
     const card = (p, side) => { const c = playerCard({ dama: p.dama, fire: p.fire, name: p.name, sub: '', bg: p.bg, title: p.title, bar: false, stats: [['레이팅', p.rate || p.dama], ['큐', p.cue], ['공', p.ball]] });
-      c.classList.add('mn-live'); return el('div', { class: 'vs-card ' + side }, glassCase(c, 266, side === 'r' ? 'l' : 'r')); };
+      c.classList.add('mn-live'); return el('div', { class: 'vs-card ' + side, 'data-fire': p.fire >= 2 ? String(p.fire) : null }, glassCase(c, 266, side === 'r' ? 'l' : 'r')); };
     const k = Math.max(0.42, Math.min(1, innerHeight * 0.78 / 560, innerWidth * 0.3 / 244));
     const layer = el('div', { class: 'vs glass', style: `--u:${(k * 0.86).toFixed(3)}` }, [card(seats[0], 'l'), el('div', { class: 'vs-mid' }, [el('b', { text: 'VS' }), el('small', { text: MODE_KO[mode] || '' })]), card(seats[1], 'r')]);
     requestAnimationFrame(() => fxBake(layer));

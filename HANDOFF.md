@@ -369,8 +369,13 @@ AGENTS.md는 "코드를 어떻게 고치나"를, 이 파일은 "이 소유자와
   가장 넓은 성공 각도 띠의 가운데를 1/4 스텝까지 다듬고 한 번 더 쳐 보고 준다. 확인: `node web/tools/perfect-sim.js`.
 - 매칭: 대신 앉는 봇 6~20초 80%, 20~30초 20%, 30초면 무조건(`server/src/ranked.js standInDelay`), 레이팅 폭 16+12/초.
   디버그 계정은 바로(`index.js`가 `debug`를 로비에 넘김).
-- 인게임 은은한 피드백: 쿠션 발광 `scene/58-glow.js railGlow`(90-loop drain), 아슬아슬 줌 `app/41-feel.js`(#gl의 CSS scale,
-  최대 +6%; 포켓 입구로 천천히 가는 공 / 캐롬에서 하나 맞히고 남은 공에 느리게 다가가는 수구). 둘 다 `prefs.feel === false`면 끔.
+- 인게임 은은한 피드백: 쿠션 발광 `scene/58-glow.js railGlow`(맞은 쿠션의 코 쪽 면에 붙음), 아슬아슬 줌 `app/41-feel.js`
+  (#gl의 CSS scale, 최대 +16%). 캐롬은 친 순간 샷을 복사본으로 미리 돌려(`feel.start/step`, 프레임당 2ms) 아슬아슬한 순간을
+  찾아 둠: 4구 상대 수구를 0.7R 안으로 스침 / 공이나 쿠션에 한 번 튄 뒤 필요한 공에 아주 얇게(법선 속도 22% 미만) 닿거나
+  0.7R 안으로 스침. 그 스텝 0.4초 전부터 당기고 0.3초 잡고 0.6초에 풂. 포켓은 입구로 천천히 가는 공을 실시간으로.
+  설정 '경기 효과'(prefs.feel)·'진동'(prefs.vib) 토글.
+- 선수증 연승 불꽃(12-05): 랭킹전 오프닝에서 카드가 멈추는 때(open+1.25초) 케이스가 연승 색(2빨강·3노랑·4민트·5보라)
+  불꽃으로 타오르고 아래 'n연승 중' (`56-league.js vsIntro.flare`, 오프닝 0.7초 연장).
 - 보상 연출 소리(12-05, 소유자: '효과음 돌려먹기 그만'): `SND.line(i)` 영수증 줄(음계 한 칸씩), `count(k)` 숫자 굴림 틱, `bonus(i,big)` 보너스 쾅+종,
   `total()` 합계 쿵, `rise(d)` 강화 충전 숨, `ring()` 강화 쇳소리. 진동은 `buzz(ms,amp)`(50-rise.js) → APK `CueAndroid.buzz`(VIBRATE 권한).
   `tap`·`good`을 새 연출에 다시 쓰지 말 것. 합성이 어려운 소리는 `tasks/gpt-sounds-12.md` 콘셉트로 소유자가 GPT 에셋을 준다.

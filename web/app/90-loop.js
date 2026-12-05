@@ -143,7 +143,7 @@ function strikeTick(dt) {
   if (ca.t < 0.1) return;
   const c = game.cueBall();
   st.follow = { t: 0, x: c.x, y: c.y, V: ca.V, el: ca.show ?? ca.el ?? 0, spin: { x: st.spin.x, y: st.spin.y } };
-  aheadStart(ca); st.simTick = 0; game.P.strike(game.world, st.aim, ca.V, ca.a, ca.b, ca.el);
+  aheadStart(ca); feel.start(ca); st.simTick = 0; game.P.strike(game.world, st.aim, ca.V, ca.a, ca.b, ca.el);
   if (!flow.quiet) SND.cue(ca.V, panOf(c.x, c.y));
   st.phase = 'sim'; acc = 0; st.settle = 0; st.power = 0; setPowerUI(0);
 }
@@ -288,5 +288,5 @@ function start() {
   requestAnimationFrame(() => requestAnimationFrame(() => app.classList.remove('boot')));   // shown once laid out and drawn
   requestAnimationFrame(frame);
 }
-window.__dp8 = { prof, aiw, attend, puzzle, pzr, game, st, shoot, prefs, winCam, receipt, rise, cueForge, bolts, resume, homeDemo, get flow() { return flow; }, menuFx, get lay() { return { layoutW, layoutH, layoutN, layoutPending, sinceSized: performance.now() - sizedAt, pace: framePace }; }, scene, drills, puzzle, puzzles, match, reel, playBest, playWorst, SND, ranked, arcade, net, applyBackdrop, invite, paintHome, vsIntro, outro, tutorial, practice, emote, EMOTES, highlights, review, BOTS, startMatch: match.start, startPractice: practice.start, goHome, shoot, endShot };
+window.__dp8 = { prof, aiw, attend, puzzle, pzr, game, st, shoot, prefs, winCam, receipt, rise, cueForge, feel, vsIntro, bolts, resume, homeDemo, get flow() { return flow; }, menuFx, get lay() { return { layoutW, layoutH, layoutN, layoutPending, sinceSized: performance.now() - sizedAt, pace: framePace }; }, scene, drills, puzzle, puzzles, match, reel, playBest, playWorst, SND, ranked, arcade, net, applyBackdrop, invite, paintHome, vsIntro, outro, tutorial, practice, emote, EMOTES, highlights, review, BOTS, startMatch: match.start, startPractice: practice.start, goHome, shoot, endShot };
 start();

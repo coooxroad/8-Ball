@@ -52,3 +52,10 @@
 #league .vs.glass.js .vs-card .g3{animation:none!important}
 #league .vs.glass .vs-gl{position:absolute;pointer-events:none;z-index:5}
 #vsHaze{position:fixed;pointer-events:none;z-index:0;image-rendering:auto}   /* (56-league.js haze: the blurred table, fading) */
+/* (12-05: a player on a ranked run of wins - the case in the run's flame, 'n연승 중' under it: 56-league.js flare) */
+#league .vs-flame{position:fixed;pointer-events:none;z-index:4}
+#league .vs-run{position:fixed;z-index:5;display:flex;align-items:center;gap:8px;padding:6px 16px 6px 12px;border-radius:999px;background:rgba(10,12,18,.82);box-shadow:0 0 0 1.5px var(--fc),0 0 22px color-mix(in srgb,var(--fc) 55%,transparent);white-space:nowrap;transform:translate(-50%,0)}
+#league .vs-run .fire{margin:0;font-size:22px}
+#league .vs-run b{font:800 17px var(--ui-font);color:#fff;text-shadow:0 0 10px var(--fc)}
+#league.away .vs-run{transition:opacity .3s;opacity:0}
+#league .vs-run .fire b{display:none}

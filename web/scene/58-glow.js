@@ -5,10 +5,15 @@
   const glows = [];
   let glowTex = null;
   function glowMake() {
-    const c = mkCanvas(256, 64), g = c.getContext('2d'), gr = g.createRadialGradient(128, 32, 0, 128, 32, 128);
-    gr.addColorStop(0, 'rgba(255,250,230,1)'); gr.addColorStop(0.25, 'rgba(255,226,160,.75)'); gr.addColorStop(0.6, 'rgba(255,190,90,.22)'); gr.addColorStop(1, 'rgba(255,170,60,0)');
-    g.setTransform(1, 0, 0, 0.25, 0, 24); g.fillStyle = gr; g.fillRect(0, -96, 256, 256);
-    glowTex = new THREE.CanvasTexture(c); glowTex.colorSpace = THREE.SRGBColorSpace;
+    // (bright along its lower edge - laid on the cushion's nose, the face the ball struck - fading up the cushion's slope,
+    // and soft at both ends: owner 12-05 '공에 맞는 쿠션 면 쪽에 붙었으면')
+    const c = mkCanvas(256, 64), g = c.getContext('2d'), d = g.createImageData(256, 64);
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 256; x++) {
+      const u = (x - 127.5) / 128, v = y / 63, along = Math.max(0, 1 - u * u) ** 1.5, up = v < 0.12 ? 0.55 + 0.45 * v / 0.12 : Math.exp(-(v - 0.12) * 4.2);
+      const a = along * up, i = (y * 256 + x) * 4; d.data[i] = 255; d.data[i + 1] = 236 - 40 * v; d.data[i + 2] = 190 - 110 * v; d.data[i + 3] = Math.round(255 * Math.min(1, a));
+    }
+    g.putImageData(d, 0, 0);
+    glowTex = new THREE.CanvasTexture(c); glowTex.flipY = false; glowTex.colorSpace = THREE.SRGBColorSpace;
     for (let i = 0; i < 8; i++) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
       m.visible = false; m.renderOrder = 5; scene.add(m); glows.push({ m, age: 0, life: 0, a: 0 });
@@ -27,8 +32,9 @@
     if (!best || bd > P.R * 3) return;
     const k = Math.min(1, e.v / 2.2);
     let q = glows.find(g => !g.m.visible); if (!q) q = glows.reduce((o, g) => g.age / g.life > o.age / o.life ? g : o);
-    const ang = Math.atan2(best.b[1] - best.a[1], best.b[0] - best.a[0]), len = 0.16 + 0.12 * k, wid = CW * 1.6;
-    q.m.position.set(px + best.o[0] * CW * 0.45, py + best.o[1] * CW * 0.45, 0.0385); q.m.rotation.set(0, 0, ang); q.m.scale.set(len, wid, 1);
+    // (the plane's v=0 edge on the nose line, its v=1 edge up the slope: turned so +y points outward, o)
+    const ang = Math.atan2(best.o[1], best.o[0]) - Math.PI / 2, len = 0.16 + 0.12 * k, wid = CW * 0.9;
+    q.m.position.set(px + best.o[0] * (wid / 2 - CW * 0.04), py + best.o[1] * (wid / 2 - CW * 0.04), 0.037); q.m.rotation.set(0, 0, ang); q.m.scale.set(len, wid, 1);
     q.a = 0.28 + 0.5 * k; q.age = 0; q.life = 0.3 + 0.25 * k; q.m.material.opacity = q.a; q.m.visible = true; dirty = 3;
   }
   function glowTick(dt) {
