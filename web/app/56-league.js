@@ -58,44 +58,62 @@ const vsIntro = {
       vsIntro.raf = requestAnimationFrame(open);
     });
   },
-  // the run's flame round each such card: flames bursting up round its case ('화르륵') and dying down, 'n연승 중' under it
+  /* the run's flame round each such card (owner 12-05: '애니메이션처럼, 모션그래픽처럼'): flat cartoon flames - each tongue
+     three solid layers (the run's colour, a lighter one, a pale heart), hard-edged, no blur - standing all round the case
+     behind the card, leaping up taller than they stay ('화르륵'), licking and swaying, a few flat sparks flying off, then
+     sinking back into the rim and gone; 'n연승 중' under it */
   flare(box, cards) {
-    const COL = { 2: ['#ff4d3a', '#ff9a5a'], 3: ['#f7b32b', '#ffd970'], 4: ['#2fd6b5', '#8ff5df'], 5: ['#a46bff', '#d9b8ff'] };
+    const COL = { 2: ['#ff3b2f', '#ff8a2a', '#ffe08a'], 3: ['#ff9d00', '#ffc93c', '#fff6c8'], 4: ['#12b89a', '#4fe3c4', '#d8fff4'], 5: ['#7c3aed', '#b07bff', '#f0e2ff'] };
     SND.fx('fx-fire', 0.55); buzz(25, 140);
     for (const vc of cards) {
-      const n = +vc.dataset.fire, [c0, c1] = COL[Math.min(5, n)], r = (vc.querySelector('.g3') || vc).getBoundingClientRect(), pad = 70;
+      const n = +vc.dataset.fire, [c0, c1, c2] = COL[Math.min(5, n)], r = (vc.querySelector('.g3') || vc).getBoundingClientRect(), pad = 110;
       const W = Math.round(r.width + pad * 2), H = Math.round(r.height + pad * 2), dpr = Math.min(2, devicePixelRatio || 1);
-      // (behind the cards - the flames burn round the case, never over the card itself: owner 12-05)
+      // (behind the cards - the flames burn round the case, never over the card itself)
       const cv = el('canvas', { class: 'vs-flame', 'aria-hidden': 'true', style: `left:${(r.left - pad).toFixed(1)}px;top:${(r.top - pad).toFixed(1)}px;width:${W}px;height:${H}px` });
       cv.width = W * dpr; cv.height = H * dpr; const lay = box.querySelector('.vs'); if (lay) box.insertBefore(cv, lay); else box.appendChild(cv);
       const g = cv.getContext('2d'); g.scale(dpr, dpr);
-      const ps = [], x0 = pad, y0 = pad, x1 = pad + r.width, y1 = pad + r.height, t0 = performance.now();
-      // a point on the case's edge, all the way round (by its length), and which way is out from it
-      const per = 2 * (x1 - x0) + 2 * (y1 - y0), edge = () => { let d = Math.random() * per;
-        if (d < x1 - x0) return [x0 + d, y0, 0, -1]; d -= x1 - x0; if (d < x1 - x0) return [x0 + d, y1, 0, 1]; d -= x1 - x0;
-        if (d < y1 - y0) return [x0, y0 + d, -1, 0]; d -= y1 - y0; return [x1, y0 + d, 1, 0]; };
-      // ('화르륵': up in a rush - tall flames leaping, highest in the first half second - then dying down to nothing)
+      const x0 = pad, y0 = pad, x1 = pad + r.width, y1 = pad + r.height, t0 = performance.now();
+      // the tongues, set round the rim: where, which way they lean (out, and up - fire rises), how big, their own beat
+      const T = [], put = (x, y, ox, oy, k) => { const ux = ox * 0.55, uy = oy * 0.55 - 1, L = Math.hypot(ux, uy); T.push({ x, y, dx: ux / L, dy: uy / L, w: 24 + Math.random() * 12, h: k * (0.7 + Math.random() * 0.5), ph: Math.random() * 6.3, f: 7 + Math.random() * 5 }); };
+      const gap = 26;
+      for (let x = x0 + 8; x <= x1 - 8; x += gap) { put(x, y0 + 4, 0, -1, 74); put(x, y1 - 4, 0, 1, 26); }
+      for (let y = y0 + 10; y <= y1 - 10; y += gap) { const up = 1 - (y - y0) / (y1 - y0); put(x0 + 4, y, -1, 0, 30 + 34 * up); put(x1 - 4, y, 1, 0, 30 + 34 * up); }
+      T.sort((a, b) => b.y - a.y);   // (the lower ones drawn first: the upper ones lap over them)
+      const sparks = [];
+      // the swell: up past full in a rush, settled, held, sunk back (0..1.2)
+      const swell = t => t < 0.06 ? 0 : t < 0.3 ? easeOut((t - 0.06) / 0.24, 3) * 1.25 : t < 0.5 ? 1.25 - 0.25 * easeOut((t - 0.3) / 0.2, 2) : t < 1.05 ? 1 : t < 1.55 ? 1 - Math.pow((t - 1.05) / 0.5, 1.6) : 0;
+      const tongue = (q, s, t, col, k) => {
+        // a teardrop leaning along (dx, dy): wide at the base, its tip swaying side to side
+        const h = q.h * s * k * (0.86 + 0.14 * Math.sin(t * q.f + q.ph)), w = q.w * k * (0.55 + 0.45 * Math.min(1, s)), px = -q.dy, py = q.dx;
+        if (h < 2) return;
+        const sw = Math.sin(t * q.f * 0.7 + q.ph * 2) * h * 0.22, tx = q.x + q.dx * h + px * sw, ty = q.y + q.dy * h + py * sw;
+        const bl = [q.x - px * w / 2, q.y - py * w / 2], br = [q.x + px * w / 2, q.y + py * w / 2];
+        g.fillStyle = col; g.beginPath(); g.moveTo(bl[0], bl[1]);
+        g.bezierCurveTo(bl[0] + q.dx * h * 0.45 - px * w * 0.25, bl[1] + q.dy * h * 0.45 - py * w * 0.25, tx - px * w * 0.12 - q.dx * h * 0.25, ty - py * w * 0.12 - q.dy * h * 0.25, tx, ty);
+        g.bezierCurveTo(tx + px * w * 0.12 - q.dx * h * 0.25, ty + py * w * 0.12 - q.dy * h * 0.25, br[0] + q.dx * h * 0.45 + px * w * 0.25, br[1] + q.dy * h * 0.45 + py * w * 0.25, br[0], br[1]);
+        g.arc(q.x, q.y, w / 2, Math.atan2(br[1] - q.y, br[0] - q.x), Math.atan2(bl[1] - q.y, bl[0] - q.x)); g.fill();
+      };
       const tick = () => {
         if (!cv.isConnected) return;
-        const t = (performance.now() - t0) / 1000, surge = t < 0.08 ? 0 : t < 0.45 ? 1 : t < 1.4 ? 1 - (t - 0.45) / 0.95 : 0, rate = t < 0.08 ? 0 : t < 0.2 ? 110 : 60 * surge;
-        for (let i = 0; i < rate; i++) { const [x, y, ox, oy] = edge(), h = 0.35 + 0.65 * surge;
-          ps.push({ x: x + ox * 4, y: y + oy * 4, vx: ox * (20 + Math.random() * 40) + (Math.random() - 0.5) * 24, vy: oy * (20 + Math.random() * 40) - (140 + Math.random() * 300) * h, s: (14 + Math.random() * 26) * (0.5 + 0.5 * h), l: (0.45 + Math.random() * 0.55) * (0.6 + 0.4 * h), a: 0 }); }
-        g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
-        // (the case's own glow behind the flames, swelling with them)
-        const glow = Math.max(0, Math.min(1, (t - 0.1) / 0.25)) * Math.max(0, 1 - Math.max(0, t - 0.9) / 0.9);
-        if (glow > 0) { g.shadowColor = c0; g.shadowBlur = 40 * glow; g.strokeStyle = c1; g.globalAlpha = 0.8 * glow; g.lineWidth = 4; g.strokeRect(x0 + 2, y0 + 2, x1 - x0 - 4, y1 - y0 - 4); g.shadowBlur = 0; }
-        for (let i = ps.length - 1; i >= 0; i--) {
-          const p = ps[i]; p.a += 1 / 60; if (p.a > p.l) { ps.splice(i, 1); continue; }
-          p.x += p.vx / 60 + Math.sin(p.a * 14 + p.s) * 0.6; p.y += p.vy / 60; p.vy *= 0.985;
-          const f = 1 - p.a / p.l, rad = p.s * (0.4 + 0.6 * f), gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
-          gr.addColorStop(0, f > 0.6 ? '#fff6dc' : c1); gr.addColorStop(0.35, c0); gr.addColorStop(1, 'rgba(0,0,0,0)');
-          g.globalAlpha = Math.min(1, f * 1.4) * 0.55; g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, rad, 0, 7); g.fill();
+        const t = (performance.now() - t0) / 1000, s = swell(t);
+        g.clearRect(0, 0, W, H);
+        if (s > 0) {
+          // the rim itself burning: a band of the colour round the case, then the three layers of tongues
+          g.lineJoin = 'round'; g.strokeStyle = c0; g.lineWidth = 16 * Math.min(1, s); g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+          for (const [col, k] of [[c0, 1], [c1, 0.68], [c2, 0.38]]) for (const q of T) tongue(q, s, t, col, k);
+          g.strokeStyle = c1; g.lineWidth = 6 * Math.min(1, s); g.strokeRect(x0, y0, x1 - x0, y1 - y0);
         }
-        g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-        if (t < 2.4) requestAnimationFrame(tick); else cv.remove();
+        // flat sparks: small diamonds flung up off the top in the rush, spinning, shrinking
+        if (t > 0.1 && t < 1.1 && Math.random() < 0.55) sparks.push({ x: x0 + Math.random() * (x1 - x0), y: y0 - 20, vx: (Math.random() - 0.5) * 80, vy: -(160 + Math.random() * 220), a: 0, l: 0.5 + Math.random() * 0.4, sz: 4 + Math.random() * 5, rot: Math.random() * 3 });
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const p = sparks[i]; p.a += 1 / 60; if (p.a > p.l) { sparks.splice(i, 1); continue; }
+          p.x += p.vx / 60; p.y += p.vy / 60; p.vy += 140 / 60; const z = p.sz * (1 - p.a / p.l);
+          g.save(); g.translate(p.x, p.y); g.rotate(p.rot + p.a * 8); g.fillStyle = p.a < p.l * 0.4 ? c2 : c1; g.fillRect(-z / 2, -z / 2, z, z); g.restore();
+        }
+        if (t < 2.2) requestAnimationFrame(tick); else cv.remove();
       };
       requestAnimationFrame(tick);
-      const tag = el('div', { class: 'vs-run', style: `left:${(r.left + r.width / 2).toFixed(1)}px;top:${(r.bottom + 10).toFixed(1)}px;--fc:${c0}` }, [fireTag(n), el('b', { text: `${n}연승 중` })]);
+      const tag = el('div', { class: 'vs-run', style: `left:${(r.left + r.width / 2).toFixed(1)}px;top:${(r.bottom + 14).toFixed(1)}px;--fc:${c0}` }, [fireTag(n), el('b', { text: `${n}연승 중` })]);
       box.appendChild(tag);
       tag.animate([{ opacity: 0, transform: 'translate(-50%,10px) scale(.8)' }, { opacity: 1, transform: 'translate(-50%,0) scale(1.08)', offset: 0.6 }, { opacity: 1, transform: 'translate(-50%,0) scale(1)' }], { duration: 420, delay: 380, easing: 'cubic-bezier(.2,1.4,.4,1)', fill: 'backwards' });
     }
