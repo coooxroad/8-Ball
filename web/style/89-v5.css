@@ -247,3 +247,15 @@
 .got-r img,.got-r>i{width:22px;height:22px;flex:none}.got-r b{display:block;font:800 15px var(--ui-font)}.got-r small{display:block;font:600 13px var(--ui-font);color:rgba(244,236,216,.7)}
 .got-r .got-book{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f3ead6' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z'/%3E%3Cpath d='M4 21V5'/%3E%3C/svg%3E") center/contain no-repeat}
 .got-r .got-case{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f3ead6' stroke-width='2' stroke-linejoin='round'%3E%3Crect x='3' y='8' width='18' height='12' rx='2'/%3E%3Cpath d='M3 12h18M9 8V5h6v3'/%3E%3C/svg%3E") center/contain no-repeat}
+/* 큐 돌파 (12-05): the offer under the steps at +5, its key (diamonds, in the next rarity's colour), the chip on the card */
+.up-brk{display:grid;gap:6px;margin-top:10px;padding:12px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(255,255,255,.06),rgba(255,255,255,.02));box-shadow:inset 0 0 0 1.5px rgba(255,213,106,.35)}
+.up-brk>b{font:900 15px var(--ui-font);color:#ffd56a;letter-spacing:.08em}
+.up-brk .br-r,.up-brk .br-o{display:flex;align-items:center;gap:8px;font:700 14px var(--ui-font);color:#fff}
+.up-brk .br-r i,.up-brk .br-o i{font-style:normal;color:rgba(255,255,255,.5)}.up-brk .br-o s{color:rgba(255,255,255,.45)}.up-brk .br-o b{font:800 18px var(--num);color:#7fe39a}
+.up-brk small{font:500 12px var(--ui-font);color:rgba(255,255,255,.6)}
+.up-go.brk{color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--rc,#ffb52e) 80%,#fff),var(--rc,#ffb52e) 55%,color-mix(in srgb,var(--rc,#ffb52e) 70%,#000));text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.up-cost.dia i{background-image:url(ui/dia.webp)}
+.up-pips.bk small{color:#ffd56a}
+#app.desk .dk-card .upb.bk{background:linear-gradient(90deg,#fff3c8,#ffb52e,#ff4d5e);color:#2a0a0a}
+#cueForge.brk .cf-chg .rar{font-size:18px;padding:2px 12px}
+#cueForge.brk .cf-st{border-color:var(--rc,#f6d27a);box-shadow:0 0 0 3px rgba(0,0,0,.35),0 0 50px var(--rc,#f6d27a)}

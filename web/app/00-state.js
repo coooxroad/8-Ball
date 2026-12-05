@@ -271,7 +271,10 @@ function useCue(i) { if (!CUES[i]) i = 0; if (i === cueNow) return; cueNow = i; 
 // turns the ball, how long the guide
 // (a cue's stat with its 큐 강화 - the server's word on the points put in it, net.me.ups; economy.js upStat)
 const cueUp = c => (c && net.me && net.me.ups && net.me.ups[c.id]) || [0, 0, 0];
-const cueStat = c => c ? upStat(c, cueUp(c)) : { power: 0, spin: 0, guide: 0 };
+// 큐 돌파 (economy.js breakCost): this account's cues broken through; a cue's rarity as shown (one up, broken through)
+const cueBk = c => !!(c && net.me && Array.isArray(net.me.bks) && net.me.bks.includes(c.id));
+const rarOf = c => c ? Math.min(5, (c.rarity || 0) + (CUES.includes(c) && cueBk(c) ? 1 : 0)) : 0;
+const cueStat = c => c ? upStat(c, cueUp(c), cueBk(c)) : { power: 0, spin: 0, guide: 0 };
 const cueK = () => { const s = cueStat(CUES[cueNow]); return { power: 1 + (s.power || 0) / 100, spin: 1 + (s.spin || 0) / 100, guide: 1 + (s.guide || 0) / 100 }; };
 /* The cue in the power gauge, upright. As thick as a cue of its length (1.47 m to about 35 mm drawn, a little fuller than
    the real 29 mm) and never thicker than the look gives it - a gauge made short by a small or zoomed screen used to keep

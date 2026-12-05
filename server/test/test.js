@@ -1042,6 +1042,14 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
   const full = E.CUES.find(c => c.stat && c.rarity > 0 && Math.max(c.stat.power || 0, c.stat.spin || 0, c.stat.guide || 0) >= E.STAT_MAX);
   if (full) { const st = E.upStat(full, E.upAt(full, 5)); ok(E.UP_STATS.every(k => st[k] <= (k === 'power' && full.reward ? E.POWER_MAX : E.STAT_MAX)) && E.upAt(full, 5).reduce((a, b) => a + b) === 5, 'v5: a stat at its cap passes the point on'); }
   ok(!v.regroup, 'v5: 다시 나누기 is gone');
+  // 큐 돌파 (12-05): only at +5, once, for diamonds by rarity; two points more; then no more
+  { const other = E.CUES.find(c => c.rarity === 1); v.give('cue', other.id);
+    ok(!v.breakthrough({ req: req(), id: other.id }).ok, '돌파: not before +5');
+    v.pay('test', 0, 1000); const d0 = v.me().dia, b1 = v.breakthrough({ req: req(), id: cue.id });
+    ok(b1.ok && v.me().dia === d0 - X.BREAK_DIA[2] && v.me().bks.includes(cue.id), `돌파: paid in diamonds by rarity (${b1.cost})`);
+    ok(!v.breakthrough({ req: req(), id: cue.id }).ok && !v.upgrade({ req: req(), id: cue.id }).ok, '돌파: once, and no step after');
+    const s0 = E.upStat(cue, u5), s1 = E.upStat(cue, u5, true), add = E.UP_STATS.reduce((a, k) => a + s1[k] - s0[k], 0);
+    ok(add === X.BREAK_PTS && E.breakCost({ rarity: 5 }, 5) == null, `돌파: ${X.BREAK_PTS} points more; 궁극 never`); }
   // (12-05) an account from before: its picked points put on the path, 다시 나누기 paid back
   const fx = vault(); fx.init('fx'); fx.give('cue', cue.id); fx.set('up:' + cue.id, [0, 0, 0].map((x, j) => j === o[2] ? 2 : 0)); fx.set('upv', 1);
   fx.sql.exec(`INSERT INTO ledger (at, what, coin, dia) VALUES (?, ?, ?, 0)`, Date.now(), 'regroup ' + cue.id, -X.UP_REDO);

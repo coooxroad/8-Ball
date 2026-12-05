@@ -82,6 +82,10 @@ const ECONOMY = {
      stat (never past STAT_MAX, content/00-rarity.js); never fails. Its price: UP_COST[the step] × UP_MULT[the cue's rarity].
      (UP_REDO: what '다시 나누기' cost until 12-05 - paid back once: server/src/core.js upFix) */
   UP_MAX: 5, UP_COST: [300, 700, 1500, 3000, 6000], UP_MULT: [0.5, 1, 1.5, 2, 2.5, 3], UP_REDO: 500, UP_V: 2,
+  /* 큐 돌파 (owner 12-05): after +5, once - the cue a rarity up (its look: frame, colour), BREAK_PTS points more on its
+     stats (its main, then its second: OVR a little up), and no more steps. Paid in diamonds by the cue's own rarity (궁극:
+     none - nothing above it). Traits come with a later update. */
+  BREAK_DIA: [30, 60, 100, 160, 240], BREAK_PTS: 2,
 };
 // a ranked game's rules, the same for everyone (the app plays them; the server's room plays them again)
 /* games not open yet (owner 11-20: 스누커 - debug accounts only, a lock and '곧 출시' for the rest): the app locks their
@@ -218,8 +222,9 @@ const divisionOf = rating => {
 // (up: [power, spin, guide] steps) - each never past its cap (STAT_MAX, a reward cue's power POWER_MAX)
 const upCost = (rarity, lv) => lv >= ECONOMY.UP_MAX ? null : Math.round(ECONOMY.UP_COST[lv] * (ECONOMY.UP_MULT[rarity] || 1));
 const UP_STATS = ['power', 'spin', 'guide'];
-const upStat = (cue, up) => {
-  const s = Object.assign({ power: 0, spin: 0, guide: 0 }, (cue && cue.stat) || {}), u = Array.isArray(up) ? up : [0, 0, 0];
+// (bk: the cue broken through - 큐 돌파: its BREAK_PTS more, on its main stat then its second, by upOrder - breakAdd below)
+const upStat = (cue, up, bk) => {
+  const s = Object.assign({ power: 0, spin: 0, guide: 0 }, (cue && cue.stat) || {}), u = bk ? breakAdd(cue, up) : Array.isArray(up) ? up : [0, 0, 0];
   const cap = k => k === 'power' && cue && cue.reward ? (typeof POWER_MAX !== 'undefined' ? POWER_MAX : 30) : (typeof STAT_MAX !== 'undefined' ? STAT_MAX : 12);
   UP_STATS.forEach((k, i) => { s[k] = Math.min(cap(k), s[k] + Math.max(0, u[i] | 0)); });
   return s;
@@ -235,6 +240,13 @@ const UP_PATH = [0, 1, 0, 2, 0];
 const upStep = (cue, u, n) => { const o = upOrder(cue), want = o[UP_PATH[n]]; for (const k of [want, ...o.filter(x => x !== want)]) if (upRoom(cue, u, k)) return k; return null; };
 const upAt = (cue, lv) => { const u = [0, 0, 0]; for (let n = 0; n < Math.min(lv | 0, ECONOMY.UP_MAX); n++) { const k = upStep(cue, u, n); if (k == null) break; u[k]++; } return u; };
 const upNext = (cue, lv) => lv >= ECONOMY.UP_MAX ? null : upStep(cue, upAt(cue, lv), lv | 0);
+// 큐 돌파: its price (null: 궁극, or not at +5 yet), and the points it adds on top of the steps (each where there is room)
+const breakCost = (cue, lv) => !cue || (cue.rarity || 0) >= 5 || (lv | 0) < ECONOMY.UP_MAX ? null : ECONOMY.BREAK_DIA[cue.rarity || 0];
+function breakAdd(cue, up) {
+  const u = (Array.isArray(up) ? up : [0, 0, 0]).slice(), o = upOrder(cue); let n = 0;
+  for (const k of [o[0], o[1], o[2], o[0], o[1], o[2]]) { if (n >= ECONOMY.BREAK_PTS) break; if (upRoom(cue, u, k)) { u[k]++; n++; } }
+  return u;
+}
 const tourPayout = stake => Math.floor(stake * 2 * (1 - ECONOMY.TOUR_CUT));
 const priceOf = item => ECONOMY.PRICE[Math.max(0, Math.min(ECONOMY.PRICE.length - 1, item.rarity || 0))];
 // how sure a rating is after `days` without a ranked game: it grows less sure with time (Glicko's c)
@@ -251,4 +263,4 @@ const damaAfter = (a, b, aWon, rdA, rdB) => {
   const A = one(a, ra, b, rb, s), B = one(b, rb, a, ra, 1 - s);
   return [A[0], B[0], A[1], B[1]];
 };
-if (typeof module !== 'undefined') module.exports = { ECONOMY, SOON_MODES, soonFor, RANKED_RULES, RANKED_TIERS, FAMILIES, familyOf, rankedRules, tierOf, inviteRules, matchCoins, rankedCoins, shotKinds, BONUS_NAMES, storyNew, storyShot, bonusOf, shareOf, streakBonus, jackpotOf, divisionOf, DIV_NAMES, upCost, upStat, upRoom, UP_STATS, upOrder, upAt, upNext, tourPayout, priceOf, damaAfter, rdNow };
+if (typeof module !== 'undefined') module.exports = { breakCost, breakAdd, ECONOMY, SOON_MODES, soonFor, RANKED_RULES, RANKED_TIERS, FAMILIES, familyOf, rankedRules, tierOf, inviteRules, matchCoins, rankedCoins, shotKinds, BONUS_NAMES, storyNew, storyShot, bonusOf, shareOf, streakBonus, jackpotOf, divisionOf, DIV_NAMES, upCost, upStat, upRoom, UP_STATS, upOrder, upAt, upNext, tourPayout, priceOf, damaAfter, rdNow };

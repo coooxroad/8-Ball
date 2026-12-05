@@ -66,6 +66,7 @@ export class Vault extends DurableObject {
     if (path === '/v1/buy') return json(this.core.buy(body));
     // (경제 v5, owner 12-04: 큐 강화, the family the card shows, a title worn before, the quests - core.js)
     if (path === '/v1/upgrade') return json(this.core.upgrade(body));
+    if (path === '/v1/break') return json(this.core.breakthrough(body));
     if (path === '/v1/regroup') return json({ ok: false, why: '강화는 이제 정해진 순서로 올라요' });   // (12-05: gone - an old app)
     if (path === '/v1/fav') return json(this.core.fav(body));
     if (path === '/v1/show') return json(this.core.show(body));
@@ -87,7 +88,7 @@ export class Vault extends DurableObject {
       const ban = this.core.sanctioned('ban') ? this.core.get('ban').until : null;
       // (경제 v5: the cue's 큐 강화 - its points, only on a cue the account owns: the room's check of how hard it strikes,
       // check.js vMax; the ranked streak - the room's pay, economy.js rankedCoins - and its flame on the card, seen by both)
-      if (gear.cue && this.core.owns('cue', gear.cue)) { const up = this.core.upOf(gear.cue); if (up.some(Boolean)) gear.up = up; }
+      if (gear.cue && this.core.owns('cue', gear.cue)) { const up = this.core.upOf(gear.cue); if (up.some(Boolean)) gear.up = up; if (this.core.bkOf(gear.cue)) gear.bk = 1; }
       const fire = this.core.get('streak', 0); if (fire) gear.fire = fire;
       // (and the family the card shows - 선수증 공 고르기: the other player sees that tier on the opening's card)
       if (me.show && me.damas[me.show] != null) { gear.fam = me.show; gear.shown = me.damas[me.show]; }

@@ -248,6 +248,7 @@ const net = (() => {
       return r.ok ? r : Object.assign({}, r, { why: WHY[r.why] || '할 수 없습니다' });
     },
     upgrade: id => net.act('/v1/upgrade', { id }),
+    breakthrough: id => net.act('/v1/break', { id }),
     fav: (kind, id, on) => net.act('/v1/fav', { kind, id, on }),
     show: fam => net.act('/v1/show', { fam }),
     legacy: id => net.act('/v1/legacy', { id }),

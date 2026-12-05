@@ -579,7 +579,8 @@ export class RoomCore {
     const r = this.get('room'), rules = r.rules || RANKED_RULES[r.mode];
     const cues = this.get('seats').map(q => (q.gear && typeof q.gear.cue === 'string' && q.gear.cue) || null);   // (check.js vMax)
     const ups = this.get('seats').map(q => (q.gear && Array.isArray(q.gear.up) && q.gear.up.length === 3 ? q.gear.up.map(x => Math.max(0, Math.min(E.ECONOMY.UP_MAX, x | 0))) : null));   // (its 큐 강화)
-    return { v: 1, mode: r.mode, table: r.table || ROOM_TABLE, seed: r.seed, opts: Object.assign({ first: r.first, team: !!r.team }, rules), cues, ups, shots: this.shots(), winner: 0, points: [0, 0] };
+    const bks = this.get('seats').map(q => (q.gear && q.gear.bk ? 1 : 0));   // (큐 돌파: its two points more - check.js vMax)
+    return { v: 1, mode: r.mode, table: r.table || ROOM_TABLE, seed: r.seed, opts: Object.assign({ first: r.first, team: !!r.team }, rules), cues, ups, bks, shots: this.shots(), winner: 0, points: [0, 0] };
   }
   /* The replay kept up with the game while it is played (owner 11-22: the result - the rating, the coins - came many
      seconds after a game ended, the whole log played again only then, a slice an alarm). Each shot the room is sent is

@@ -5,6 +5,7 @@
    GET  /v1/me                      -> { coin, dia, dama, owned, solved } (and now: the server's time)
    POST /v1/buy     { req, kind, id }                 buy an item from content/ at its rarity's price
    POST /v1/upgrade { req, id }                       큐 강화: one step more, its stat set by the cue (economy.js upAt)
+   POST /v1/break { req, id }                         큐 돌파: at +5, once, for diamonds - a rarity up, two points more
    POST /v1/fav     { kind, id, on }                  즐겨찾기: a card starred (on) or not, first in 내 장비
    POST /v1/show    { fam }                           the family the card shows (carom, pocket, snooker; null the highest)
    POST /v1/legacy  { id }                            a title worn before 12-04, kept

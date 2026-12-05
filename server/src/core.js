@@ -84,7 +84,7 @@ export class VaultCore {
       checking: this.sql.exec(`SELECT COUNT(*) AS c FROM matches WHERE status = 'checking'`).toArray()[0].c,
       // (경제 v5: the ranked streak; 큐 강화 by cue; the family the card shows (null: the highest); the counters 도전과제 and
       // 퀘스트 read, the quests now and the 도전과제 met lately - goals())
-      streak: this.get('streak', 0), ups: this.ups(), fav: this.favs(), show: this.get('show', null), econ: this.get('econ', 0), unit: this.get('unit', null), ...this.goals(),
+      streak: this.get('streak', 0), ups: this.ups(), bks: this.bks(), fav: this.favs(), show: this.get('show', null), econ: this.get('econ', 0), unit: this.get('unit', null), ...this.goals(),
       solved: this.sql.exec(`SELECT id FROM solved`).toArray().map(r => r.id), pzr: this.pzr() };
   }
 
@@ -491,6 +491,22 @@ export class VaultCore {
       const u = E.upAt(c, lv + 1);
       this.pay(`upgrade ${id} +${lv + 1}`, -cost, 0); this.set('up:' + id, u);
       return { ok: true, up: u, cost, me: this.me() };
+    });
+  }
+  // 큐 돌파 (owner 12-05): after +5, once, for diamonds (economy.js breakCost) - the cue a rarity up, two points more, no
+  // more steps. bks: the cues broken through.
+  bkOf(id) { return !!this.get('bk:' + id, 0); }
+  bks() { return E.CUES.filter(c => this.bkOf(c.id)).map(c => c.id); }
+  breakthrough({ req, id }) {
+    return this.once(req, () => {
+      const c = E.CUES.find(q => q.id === id);
+      if (!c || !this.owns('cue', id)) return { ok: false, why: 'not your cue' };
+      if (this.bkOf(id)) return { ok: false, why: 'done' };
+      const u = this.upOf(id), cost = E.breakCost(c, u[0] + u[1] + u[2]);
+      if (cost == null) return { ok: false, why: 'not yet' };
+      if (this.get('dia', 0) < cost) return { ok: false, why: 'not enough' };
+      this.pay(`break ${id}`, 0, -cost); this.set('bk:' + id, Date.now());
+      return { ok: true, cost, me: this.me() };
     });
   }
   /* (12-05, once per account) the points a player had picked put on the set path, the steps kept; what '다시 나누기' cost

@@ -129,7 +129,7 @@ export class Replay {
   vMax(seat) {
     // (its 큐 강화 too - log.ups: each seat's points put in [power, spin, guide], the vault's - economy.js upStat)
     const id = this.log.cues[seat], c = E.CUES.find(q => q.id === id), up = Array.isArray(this.log.ups) ? this.log.ups[seat] : null;
-    const k = 1 + ((c ? E.upStat(c, up).power : 0) || 0) / 100;
+    const bk = Array.isArray(this.log.bks) && !!this.log.bks[seat], k = 1 + ((c ? E.upStat(c, up, bk).power : 0) || 0) / 100;
     return this.g.vOf(1) * Math.max(1, k) * (1 + 1e-9);
   }
   // what a side needs to win, for 경기 보너스 (economy.js bonusOf): carom its target, 8볼 its seven and the 8, 9볼 - none to count

@@ -65,16 +65,21 @@ const vsIntro = {
     for (const vc of cards) {
       const n = +vc.dataset.fire, [c0, c1] = COL[Math.min(5, n)], r = (vc.querySelector('.g3') || vc).getBoundingClientRect(), pad = 70;
       const W = Math.round(r.width + pad * 2), H = Math.round(r.height + pad * 2), dpr = Math.min(2, devicePixelRatio || 1);
+      // (behind the cards - the flames burn round the case, never over the card itself: owner 12-05)
       const cv = el('canvas', { class: 'vs-flame', 'aria-hidden': 'true', style: `left:${(r.left - pad).toFixed(1)}px;top:${(r.top - pad).toFixed(1)}px;width:${W}px;height:${H}px` });
-      cv.width = W * dpr; cv.height = H * dpr; box.appendChild(cv);
+      cv.width = W * dpr; cv.height = H * dpr; const lay = box.querySelector('.vs'); if (lay) box.insertBefore(cv, lay); else box.appendChild(cv);
       const g = cv.getContext('2d'); g.scale(dpr, dpr);
       const ps = [], x0 = pad, y0 = pad, x1 = pad + r.width, y1 = pad + r.height, t0 = performance.now();
-      // a point on the case's edge: mostly its foot and sides, the flames climbing them
-      const edge = () => { const u = Math.random(); return u < 0.4 ? [x0 + Math.random() * (x1 - x0), y1] : u < 0.7 ? [x0, y0 + Math.random() * (y1 - y0)] : u < 1 ? [x1, y0 + Math.random() * (y1 - y0)] : [x0, y0]; };
+      // a point on the case's edge, all the way round (by its length), and which way is out from it
+      const per = 2 * (x1 - x0) + 2 * (y1 - y0), edge = () => { let d = Math.random() * per;
+        if (d < x1 - x0) return [x0 + d, y0, 0, -1]; d -= x1 - x0; if (d < x1 - x0) return [x0 + d, y1, 0, 1]; d -= x1 - x0;
+        if (d < y1 - y0) return [x0, y0 + d, -1, 0]; d -= y1 - y0; return [x1, y0 + d, 1, 0]; };
+      // ('화르륵': up in a rush - tall flames leaping, highest in the first half second - then dying down to nothing)
       const tick = () => {
         if (!cv.isConnected) return;
-        const t = (performance.now() - t0) / 1000, rate = t < 0.08 ? 0 : t < 0.2 ? 90 : t < 0.6 ? 46 : t < 1.3 ? 46 * (1 - (t - 0.6) / 0.7) : 0;
-        for (let i = 0; i < rate; i++) { const [x, y] = edge(); ps.push({ x, y, vx: (Math.random() - 0.5) * 30 + (x === x0 ? -18 : x === x1 ? 18 : 0), vy: -(120 + Math.random() * 240), s: 16 + Math.random() * 26, l: 0.5 + Math.random() * 0.55, a: 0 }); }
+        const t = (performance.now() - t0) / 1000, surge = t < 0.08 ? 0 : t < 0.45 ? 1 : t < 1.4 ? 1 - (t - 0.45) / 0.95 : 0, rate = t < 0.08 ? 0 : t < 0.2 ? 110 : 60 * surge;
+        for (let i = 0; i < rate; i++) { const [x, y, ox, oy] = edge(), h = 0.35 + 0.65 * surge;
+          ps.push({ x: x + ox * 4, y: y + oy * 4, vx: ox * (20 + Math.random() * 40) + (Math.random() - 0.5) * 24, vy: oy * (20 + Math.random() * 40) - (140 + Math.random() * 300) * h, s: (14 + Math.random() * 26) * (0.5 + 0.5 * h), l: (0.45 + Math.random() * 0.55) * (0.6 + 0.4 * h), a: 0 }); }
         g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
         // (the case's own glow behind the flames, swelling with them)
         const glow = Math.max(0, Math.min(1, (t - 0.1) / 0.25)) * Math.max(0, 1 - Math.max(0, t - 0.9) / 0.9);
@@ -92,7 +97,7 @@ const vsIntro = {
       requestAnimationFrame(tick);
       const tag = el('div', { class: 'vs-run', style: `left:${(r.left + r.width / 2).toFixed(1)}px;top:${(r.bottom + 10).toFixed(1)}px;--fc:${c0}` }, [fireTag(n), el('b', { text: `${n}연승 중` })]);
       box.appendChild(tag);
-      tag.animate([{ opacity: 0, transform: 'translate(-50%,10px) scale(.8)' }, { opacity: 1, transform: 'translate(-50%,0) scale(1.08)', offset: 0.6 }, { opacity: 1, transform: 'translate(-50%,0) scale(1)' }], { duration: 420, delay: 380, easing: 'cubic-bezier(.2,1.4,.4,1)', fill: 'both' });
+      tag.animate([{ opacity: 0, transform: 'translate(-50%,10px) scale(.8)' }, { opacity: 1, transform: 'translate(-50%,0) scale(1.08)', offset: 0.6 }, { opacity: 1, transform: 'translate(-50%,0) scale(1)' }], { duration: 420, delay: 380, easing: 'cubic-bezier(.2,1.4,.4,1)', fill: 'backwards' });
     }
   },
   // the table under the opening, blurred and dimmed as the filter makes it, as a small picture over the live one (null: the
