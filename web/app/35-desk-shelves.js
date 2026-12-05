@@ -127,44 +127,66 @@ function shelfCards(d, shop, kind, K, list, worn, has) {
   shelfOpen = null; d.stage.dataset.win = '0';
   // (debug items: never in the shop; in 내 장비 only in debug mode - has() - ringed in 적갈색 with a black aurora)
   const sold = list.filter(q => !q.debug);
-  dkPut(d.head, dkTitle(K.name, `${shop ? sold.length : list.filter((x, i) => has(i)).length}개`));
+  /* 내 장비: '미보유 보기' (owner 12-05 - a box at the top, off at first, kept on the device): what is not owned shows too,
+     dark with a lock, and opens to say where it comes from (shelfCard). 즐겨찾기 first, under a line of their own. */
+  const all = !shop && !!prefs.gearAll, mine = list.filter((x, i) => has(i)).length, of = list.filter((q, k) => !q.debug || has(k)).length;
+  dkPut(d.head, shop ? dkTitle(K.name, `${sold.length}개`) : [dkTitle(K.name, `${mine} / ${of}`),
+    el('button', { class: 'dk-chk' + (all ? ' on' : ''), role: 'checkbox', 'aria-checked': String(all), onclick: onTap(() => { prefs.gearAll = !prefs.gearAll; savePrefs(); paintHome(); }) }, [el('i'), document.createTextNode('미보유 보기')])]);
   // the cards from the commonest to the rarest, an ivory rule where the rarity changes saying what it is and how many
-  // of it are owned; 내 장비 shows only what is owned, the shop everything with its price
-  const order = list.map((q, i) => [q, i]).filter(([q, i]) => shop ? !q.debug : has(i)).sort((p, q) => (p[0].rarity || 0) - (q[0].rarity || 0) || p[1] - q[1]), cards = [];
+  // of it are owned; 내 장비 shows what is owned (all with the box ticked), the shop everything with its price
+  const order = list.map((q, i) => [q, i]).filter(([q, i]) => shop ? !q.debug : has(i) || (all && !q.debug)).sort((p, q) => (p[0].rarity || 0) - (q[0].rarity || 0) || p[1] - q[1]), cards = [];
+  const favs = shop ? [] : favOf(kind).map(id => list.findIndex(q => q.id === id)).filter(i => i >= 0 && has(i));
+  const card = (q, i, r) => el('button', { class: 'dk-card r' + r + (q.debug ? ' dbg' : '') + (i === worn ? ' worn' : '') + (!shop && !has(i) ? ' lock' : ''), 'aria-label': q.name + (!shop && !has(i) ? ' (미보유)' : ''), onclick: onTap(() => { shelfOpen = i; shelfFlash = i; paintHome(); }) },
+      [el('span', { class: 'aur', 'aria-hidden': 'true' }, [el('span'), el('span')]), el('i', { class: 'face', 'aria-hidden': 'true' }), r >= 3 ? el('i', { class: 'rglow' }) : null, r === 5 ? el('i', { class: 'gli', 'aria-hidden': 'true' }) : null, i === worn ? el('span', { class: 'wtag', text: '장착' }) : null, K.stats ? el('span', { class: 'ovr', text: K.stats(q).ovr }) : null, traitMarks(q, true), fxBadges(q, true), K.pic(q), el('span', { class: 'nm', text: q.name }), kind === 'cue' && !shop && cueUp(q).some(Boolean) ? el('span', { class: 'upb', text: '+' + cueUp(q).reduce((a, b) => a + b, 0) }) : null, shop ? el('span', { class: 'price', text: has(i) ? '보유' : priceText(q) }) : null,
+        !shop && favs.includes(i) ? el('i', { class: 'fav-rb', 'aria-hidden': 'true' }) : null, !shop && !has(i) ? el('i', { class: 'lk', 'aria-hidden': 'true' }) : null]);
+  if (favs.length) { cards.push(el('div', { class: 'dk-tier fav' }, [el('span', { text: `즐겨찾기 (${favs.length})` })])); for (const i of favs) cards.push(card(list[i], i, list[i].rarity || 0)); }
   for (let n = 0; n < order.length; n++) {
     const [q, i] = order[n], r = q.rarity || 0;
     if (!n || (order[n - 1][0].rarity || 0) !== r) { const of = list.map((x, k) => k).filter(k => (list[k].rarity || 0) === r && (!list[k].debug || has(k)));
       cards.push(el('div', { class: 'dk-tier r' + r }, [el('span', { text: `${rarName(r)} (${of.filter(has).length}/${of.length})` })])); }
-    cards.push(el('button', { class: 'dk-card r' + r + (q.debug ? ' dbg' : '') + (i === worn ? ' worn' : ''), 'aria-label': q.name, onclick: onTap(() => { shelfOpen = i; shelfFlash = i; paintHome(); }) },
-      [el('span', { class: 'aur', 'aria-hidden': 'true' }, [el('span'), el('span')]), el('i', { class: 'face', 'aria-hidden': 'true' }), r >= 3 ? el('i', { class: 'rglow' }) : null, r === 5 ? el('i', { class: 'gli', 'aria-hidden': 'true' }) : null, i === worn ? el('span', { class: 'wtag', text: '장착' }) : null, K.stats ? el('span', { class: 'ovr', text: K.stats(q).ovr }) : null, traitMarks(q, true), fxBadges(q, true), K.pic(q), el('span', { class: 'nm', text: q.name }), kind === 'cue' && !shop && cueUp(q).some(Boolean) ? el('span', { class: 'upb', text: '+' + cueUp(q).reduce((a, b) => a + b, 0) }) : null, shop ? el('span', { class: 'price', text: has(i) ? '보유' : priceText(q) }) : null]));
+    cards.push(card(q, i, r));
   }
   const box = el('div', { class: 'dk-cards pc k-' + kind + (shop ? ' shop' : '') }, cards); listBounce(box);   // (printed cards, shop and gear alike: 74-shop-cards.css)
   if (aurIO) aurIO.disconnect();                                       // (the last shelf's cards: let go)
   for (const c of cards) if (c.classList.contains('dk-card')) aurSeen(c);
   dkPut(d.stage, box);
-  dkPut(d.slate, dkH1(shop ? '상점' : '내 장비', shop ? `${K.name} · ${sold.length}개` : `${K.name} · ${order.length} / ${list.filter((q, k) => !q.debug || has(k)).length}`));   // (내 장비: what is owned of all there are)
+  dkPut(d.slate, dkH1(shop ? '상점' : '내 장비', shop ? `${K.name} · ${sold.length}개` : `${K.name} · ${mine} / ${of}`));   // (내 장비: what is owned of all there are)
   // (no explaining what explains itself - owner 11-10: it read as made by an AI; only that buying waits for the server)
   if (shop && !net.on) dkPut(d.slate, [dkHr(), dkTxt('서버가 열리면 살 수 있습니다.')]);
   dkPut(d.slate, dkActs(shop ? dkSec('내 장비로', () => deskGo('gear')) : null));
 }
 // one card, opened (shelfPage): it shown in the tray, what it is and how it plays on the slate, the key to buy or wear it
+// 즐겨찾기 (owner 12-05): the ids starred for a kind, the account's (net.me.fav - server/src/core.js fav)
+const favOf = kind => { const f = net.me && net.me.fav; return f && Array.isArray(f[kind]) ? f[kind] : []; };
+async function favSet(kind, id, on) { const r = await net.fav(kind, id, on); if (!r.ok) toast(r.why, 'foul', 1600); else SND.tap(); paintHome(); }
+// Where a thing not owned comes from (내 장비's '미보유 보기'): the shop and its price, a lesson's reward, (cases: next)
+function gotFrom(kind, q) {
+  const w = prefs.wallet || {}, row = (ic, t, s, dim) => el('div', { class: 'got-r' + (dim ? ' dim' : '') }, [ic, el('div', null, [el('b', { text: t }), el('small', { text: s })])]);
+  const img = src => el('img', { src, alt: '' });
+  if (q.reward) return [row(el('i', { class: 'got-book' }), '레슨 보상', `${MODE_KO[q.reward]} 레슨을 모두 끝내면 받아요`)];
+  const p = priceOf(q);
+  return [row(img(p.dia ? 'ui/dia.webp' : 'ui/coin.webp'), '상점', p.dia ? `다이아 ${p.dia.toLocaleString('ko-KR')} · 지금 ${(w.dia || 0).toLocaleString('ko-KR')}` : `${p.coin.toLocaleString('ko-KR')} 코인 · 지금 ${(w.coin || 0).toLocaleString('ko-KR')}`),
+    row(el('i', { class: 'got-case' }), '케이스', '다음 업데이트', true)];
+}
 function shelfCard(d, shop, kind, K, list, worn, has, close) {
-  const i = shelfOpen, q = list[i], own = i === worn;
+  const i = shelfOpen, q = list[i], own = i === worn, lock = !shop && !has(i), fav = favOf(kind).includes(q.id);
   d.head.className = 'dk-head open';
-  dkPut(d.head, [el('button', { class: 'dk-x', 'aria-label': '돌아가기', onclick: close }, el('i')), dkTitle(q.name)]);
+  dkPut(d.head, [el('button', { class: 'dk-x', 'aria-label': '돌아가기', onclick: close }, el('i')), dkTitle(q.name),
+    lock ? el('span', { class: 'dk-lockt', text: '미보유' }) : !shop && net.on ? el('button', { class: 'dk-fav' + (fav ? ' on' : ''), 'aria-pressed': String(fav), 'aria-label': '즐겨찾기', onclick: onTap(() => favSet(kind, q.id, !fav)) }, [el('i'), document.createTextNode('즐겨찾기')]) : null]);
   K.show(q, d.stage, i);
   // opened: a flash of its rarity's colour from the middle of the tray (once, as it opens - not on a repaint)
   if (shelfFlash === i) { shelfFlash = null; dkPut(d.stage, el('i', { class: 'dk-flash r' + (q.rarity || 0), 'aria-hidden': 'true' })); if ((q.rarity || 0) >= 3) SND.burst(); }
   dkPut(d.slate, dkH1(q.name, K.name));
   const about = K.about(q);
   dkPut(d.slate, [dkHr(), el('div', { class: 'dk-spec' }, [el('span', { text: '희귀도' }), el('b', { class: 'rar r' + (q.rarity || 0), text: rarName(q.rarity || 0) })]), fxMarks(q).length ? el('div', { class: 'dk-spec fx' }, [el('span', { text: '효과' }), fxBadges(q)]) : null, dkHr()]);
+  if (lock) dkPut(d.slate, [el('div', { class: 'got' }, [el('span', { class: 'got-h', text: '얻는 곳' }), ...gotFrom(kind, q)]), dkHr()]);   // (미보유: where it comes from, first)
   // how it plays, first (it is what is looked for): OVR, then each number as a bar set against what is worn now
   if (K.stats) {
-    const S = K.stats(q);
-    dkPut(d.slate, [el('div', { class: 'dk-ovr' }, [el('span', { text: 'OVR' }), el('b', { text: S.ovr }), el('em', { class: S.ovrD ? (S.ovrD[0] === '+' ? 'up' : 'down') : '', text: S.ovrD }),
+    const S = K.stats(q), upHere = kind === 'cue' && !shop && has(i) && net.on;   // (an owned cue: its 강화 on this slate - 60-cue-up.js)
+    if (!upHere) dkPut(d.slate, [el('div', { class: 'dk-ovr' }, [el('span', { text: 'OVR' }), el('b', { text: S.ovr }), el('em', { class: S.ovrD ? (S.ovrD[0] === '+' ? 'up' : 'down') : '', text: S.ovrD }),
       el('small', { text: i === worn ? '장착 중' : '장착한 것과 비교' })])]);
     dkPut(d.slate, traitMarks(q));
-    if (kind === 'cue' && !shop && has(i) && net.on) dkPut(d.slate, cueUpBlock(q, S));
+    if (upHere) dkPut(d.slate, cueUpBlock(q, S));
     else for (const r of S.rows) dkPut(d.slate, statRow(r));
     dkPut(d.slate, dkHr());
   }
@@ -174,8 +196,14 @@ function shelfCard(d, shop, kind, K, list, worn, has, close) {
     const buy = () => shelfBuy(kind, q);
     dkPut(d.slate, dkActs(has(i) ? dkMain('보유 중', null, () => {}, true) : q.reward ? dkMain('레슨 보상', `${MODE_KO[q.reward]} 레슨을 모두 끝내면`, () => {}, true) : net.on ? dkMain('구매', priceText(q), buy) : dkMain('구매', '서버가 열리면', () => {}, true)));
   }
-  else if (kind === 'cue' && cueUpActs(q)) dkPut(d.slate, cueUpActs(q));   // (큐 강화: a stat picked - 60-cue-up.js)
-  else dkPut(d.slate, dkActs(dkMain(own ? '장착 중' : '장착', null, () => { K.wear(q, i); savePrefs(); shelfOpen = null; paintHome(); toast('장착 완료', 'good', 1200); }, own)));
+  else if (lock) {
+    // not owned: the key to the shop's card for it (a lesson's reward: none; where it comes from is said above)
+    if (!q.reward) dkPut(d.slate, dkActs(dkMain('상점에서 보기', priceText(q), () => { shelfClose(); shopSel = kind; deskGo('shop'); shelfOpen = i; shelfFlash = i; paintHome(); })));
+  }
+  else {
+    const wear = dkMain(own ? '장착 중' : '장착', null, () => { K.wear(q, i); savePrefs(); shelfOpen = null; paintHome(); toast('장착 완료', 'good', 1200); }, own);
+    dkPut(d.slate, (kind === 'cue' && has(i) && cueUpActs(q, wear)) || dkActs(wear));   // (an owned cue: '강화' over 장착 - 60-cue-up.js)
+  }
 }
 // the shop's 구매 key (shelfCard)
 async function shelfBuy(kind, q) {

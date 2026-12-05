@@ -60,6 +60,7 @@ export class VaultCore {
   give(kind, id) { if (!this.owns(kind, id)) this.sql.exec(`INSERT INTO owned (kind, id, at) VALUES (?, ?, ?)`, kind, id, Date.now()); }
   me() {
     this.econ5();                                                       // (경제 v5's one change for an account from before)
+    if (this.get('secret')) this.upFix();                               // (12-05: 강화 on its set path)
     // (one read for everything owned; the 일반 things are everyone's)
     const bought = new Set(this.sql.exec(`SELECT kind, id FROM owned`).toArray().map(r => r.kind + ':' + r.id)), owned = {};
     for (const k in KINDS) owned[k] = KINDS[k].filter(q => this.everyones(k, q) || bought.has(k + ':' + q.id)).map(q => q.id);
@@ -83,7 +84,7 @@ export class VaultCore {
       checking: this.sql.exec(`SELECT COUNT(*) AS c FROM matches WHERE status = 'checking'`).toArray()[0].c,
       // (경제 v5: the ranked streak; 큐 강화 by cue; the family the card shows (null: the highest); the counters 도전과제 and
       // 퀘스트 read, the quests now and the 도전과제 met lately - goals())
-      streak: this.get('streak', 0), ups: this.ups(), show: this.get('show', null), econ: this.get('econ', 0), unit: this.get('unit', null), ...this.goals(),
+      streak: this.get('streak', 0), ups: this.ups(), fav: this.favs(), show: this.get('show', null), econ: this.get('econ', 0), unit: this.get('unit', null), ...this.goals(),
       solved: this.sql.exec(`SELECT id FROM solved`).toArray().map(r => r.id), pzr: this.pzr() };
   }
 
@@ -479,33 +480,35 @@ export class VaultCore {
   // 큐 강화: the points put in a cue ([power, spin, guide]); all of them
   upOf(id) { const u = this.get('up:' + id, null); return Array.isArray(u) && u.length === 3 ? u.map(x => x | 0) : [0, 0, 0]; }
   ups() { const o = {}; for (const c of E.CUES) { const u = this.upOf(c.id); if (u.some(Boolean)) o[c.id] = u; } return o; }
-  // one step more, in stat k (0 power, 1 spin, 2 guide): never past UP_MAX nor the stat's cap, paid by the cue's rarity
-  upgrade({ req, id, k }) {
+  // one step more - its stat set by the cue (economy.js upAt, owner 12-05: no choosing): never past UP_MAX, paid by rarity
+  upgrade({ req, id }) {
     return this.once(req, () => {
-      const c = E.CUES.find(q => q.id === id), i = k | 0;
+      const c = E.CUES.find(q => q.id === id);
       if (!c || !this.owns('cue', id)) return { ok: false, why: 'not your cue' };
-      if (![0, 1, 2].includes(i)) return { ok: false, why: 'no such stat' };
-      const u = this.upOf(id), lv = u[0] + u[1] + u[2], cost = E.upCost(c.rarity || 0, lv);
-      if (cost == null) return { ok: false, why: 'at its top' };
-      if (!E.upRoom(c, u, i)) return { ok: false, why: 'that stat is full' };
+      const u0 = this.upOf(id), lv = u0[0] + u0[1] + u0[2], cost = E.upCost(c.rarity || 0, lv);
+      if (cost == null || E.upNext(c, lv) == null) return { ok: false, why: 'at its top' };
       if (this.get('coin', 0) < cost) return { ok: false, why: 'not enough' };
-      this.pay(`upgrade ${id} +${lv + 1}`, -cost, 0); u[i]++; this.set('up:' + id, u);
+      const u = E.upAt(c, lv + 1);
+      this.pay(`upgrade ${id} +${lv + 1}`, -cost, 0); this.set('up:' + id, u);
       return { ok: true, up: u, cost, me: this.me() };
     });
   }
-  // the points put elsewhere (as many as there are): UP_REDO coins
-  regroup({ req, id, up }) {
-    return this.once(req, () => {
-      const c = E.CUES.find(q => q.id === id); if (!c || !this.owns('cue', id)) return { ok: false, why: 'not your cue' };
-      const u = this.upOf(id), n = u[0] + u[1] + u[2], v = Array.isArray(up) && up.length === 3 ? up.map(x => Math.max(0, x | 0)) : null;
-      if (!v || v[0] + v[1] + v[2] !== n) return { ok: false, why: 'bad points' };
-      // (each point must raise its stat - none past a cap)
-      const base = E.upStat(c, [0, 0, 0]), got = E.upStat(c, v); if (E.UP_STATS.some((s, j) => got[s] - base[s] !== v[j])) return { ok: false, why: 'that stat is full' };
-      if (v.every((x, j) => x === u[j])) return { ok: true, up: u, me: this.me() };
-      if (this.get('coin', 0) < E.ECONOMY.UP_REDO) return { ok: false, why: 'not enough' };
-      this.pay(`regroup ${id}`, -E.ECONOMY.UP_REDO, 0); this.set('up:' + id, v);
-      return { ok: true, up: v, me: this.me() };
-    });
+  /* (12-05, once per account) the points a player had picked put on the set path, the steps kept; what '다시 나누기' cost
+     paid back - it is gone */
+  upFix() {
+    if (this.get('upv', 1) >= E.ECONOMY.UP_V) return;
+    this.set('upv', E.ECONOMY.UP_V);
+    for (const c of E.CUES) { const u = this.upOf(c.id), lv = u[0] + u[1] + u[2]; if (!lv) continue; const v = E.upAt(c, lv); if (v.some((x, j) => x !== u[j])) this.set('up:' + c.id, v); }
+    const n = this.sql.exec(`SELECT COUNT(*) AS c FROM ledger WHERE what LIKE 'regroup %'`).toArray()[0].c;
+    if (n) this.pay('다시 나누기 환불', n * E.ECONOMY.UP_REDO, 0);
+  }
+  // 즐겨찾기 (owner 12-05): the cards a player starred, by kind - first in 내 장비
+  favs() { const f = this.get('fav', null); return f && typeof f === 'object' ? f : {}; }
+  fav({ kind, id, on }) {
+    if (!KINDS[kind] || !KINDS[kind].some(q => q.id === id)) return { ok: false, why: 'no such thing' };
+    const f = this.favs(), l = (Array.isArray(f[kind]) ? f[kind] : []).filter(x => x !== id);
+    if (on) l.push(id); f[kind] = l.slice(-40); this.set('fav', f);
+    return { ok: true, me: this.me() };
   }
   // the family the card shows (선수증 공 고르기): carom, pocket, snooker - or null, the highest
   show({ fam }) { if (fam != null && !E.FAMILIES.includes(fam)) return { ok: false, why: 'no such family' }; this.set('show', fam || null); return { ok: true, me: this.me() }; }

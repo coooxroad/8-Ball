@@ -1,0 +1,63 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:G;src:url(file:///home/claude/8-ball/web/fonts/GothicA1-Medium.woff2);font-weight:400 600}@font-face{font-family:G;src:url(file:///home/claude/8-ball/web/fonts/GothicA1-Bold.woff2);font-weight:700}
+@font-face{font-family:G;src:url(file:///home/claude/8-ball/web/fonts/GothicA1-ExtraBold.woff2);font-weight:800 900}@font-face{font-family:Outfit;src:url(file:///home/claude/8-ball/web/fonts/Outfit.woff2)}
+html,body{margin:0;overflow:hidden;font-family:G,sans-serif}
+.box{position:fixed}
+.felt{position:absolute;inset:0;border-radius:14px;background:radial-gradient(ellipse 90% 70% at 60% 30%,#237a51,#16593b 70%,#124a31);box-shadow:inset 0 0 0 8px #1b6845,inset 0 0 0 10px rgba(0,0,0,.25),0 10px 20px rgba(0,0,0,.45)}
+.hd{position:absolute;left:18px;right:18px;top:16px;display:flex;align-items:center;gap:12px;color:#f4ecd8}
+.bk{width:42px;height:42px;border-radius:50%;background:url(file:///home/claude/8-ball/web/ui/knob.webp) center/100% no-repeat;filter:drop-shadow(-3px 4px 3px rgba(0,0,0,.45));position:relative}
+.bk::before{content:"";position:absolute;left:52%;top:48%;width:42%;height:3px;border-radius:2px;background:#f3e2b4;transform:translate(-50%,-50%)}
+.bk::after{content:"";position:absolute;left:36%;top:48%;width:24%;height:24%;border:solid #f3e2b4;border-width:0 0 3px 3px;transform:translate(-30%,-50%) rotate(45deg)}
+.hd b{font:800 22px G}.hd .lv{margin-left:auto;font:800 14px G;color:#f4ecd8;padding:5px 12px;border-radius:99px;background:rgba(0,0,0,.28)}
+.loupe{position:absolute;border-radius:50%;background-repeat:no-repeat;box-shadow:0 14px 22px rgba(0,0,0,.45),inset 0 0 18px rgba(0,0,0,.35);background-color:#1c6142}
+.loupe::after{content:'';position:absolute;inset:-9%;background:url(file:///home/claude/8-ball/web/ui/ring.webp) center/contain no-repeat}
+.loupe::before{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.22),transparent 45%)}
+.lline{position:absolute;border-left:2px dashed rgba(240,214,160,.55)}
+.cue{position:absolute;filter:drop-shadow(-4px 7px 4px rgba(0,0,0,.5))}
+.spot{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,240,200,.28),transparent);pointer-events:none}
+.tag{position:absolute;width:var(--tw);padding:9px 10px 10px;box-sizing:border-box;border-radius:6px 6px 10px 10px;background:linear-gradient(#f6efdf,#e9dfc8);color:#2a2219;box-shadow:0 6px 10px rgba(0,0,0,.4),inset 0 -2px 0 rgba(0,0,0,.08);transform:rotate(var(--r,0deg))}
+.tag::before{content:'';position:absolute;left:50%;top:7px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#16593b;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.tag small{display:block;margin-top:10px;font:700 11.5px G;color:#7a6a52;letter-spacing:.04em}
+.tag b{display:block;font:800 15px G;margin-top:1px}
+.tag .v{display:flex;align-items:baseline;gap:6px;margin-top:4px;font:800 24px/1 Outfit,G}.tag .v i{font-style:normal;font-size:13px;color:#7a6a52}
+.tag .n{margin-top:5px;font:800 13px G;color:#1f8a4c;min-height:16px}
+.tag .up{position:absolute;right:8px;top:8px;font:800 11px G;color:#7a6a52}
+.tag.on{background:linear-gradient(#fff6dc,#f3e2b4);box-shadow:0 0 0 3px #d4a23c,0 0 22px rgba(255,200,90,.45),0 10px 16px rgba(0,0,0,.45)}
+.str{position:absolute;border-left:1.5px solid rgba(244,236,216,.55)}
+.steps{position:absolute;display:flex;align-items:flex-start;gap:0;justify-content:space-between}
+.steps .ln{position:absolute;left:24px;right:24px;top:21px;height:4px;border-radius:2px;background:rgba(0,0,0,.28)}
+.steps .fl{position:absolute;left:24px;top:21px;height:4px;border-radius:2px;background:linear-gradient(90deg,#b07d1c,#f0c55a)}
+.st{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:48px;gap:5px}
+.st i{position:relative;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:800 14px Outfit,G;font-style:normal;color:rgba(244,236,216,.6);background:radial-gradient(circle at 40% 35%,#2b3134,#14181a)}
+.st i::after{content:'';position:absolute;inset:-12%;background:url(file:///home/claude/8-ball/web/ui/ring.webp) center/contain no-repeat;opacity:.55}
+.st.f i{color:#3a2600;background:radial-gradient(circle at 40% 32%,#ffe9a8,#d9a133 72%)}.st.f i::after{opacity:1}
+.st.n i{color:#ffe3a0}.st.n i::after{opacity:1;filter:drop-shadow(0 0 6px rgba(255,210,110,.8))}
+.st small{font:700 11px G;color:rgba(244,236,216,.75);text-align:center;line-height:1.2;white-space:nowrap}.st small b{display:block;color:#ffd77a}
+.slab{position:absolute;font:700 12px G;color:rgba(244,236,216,.6);letter-spacing:.06em}
+.sl{position:absolute;inset:0;padding:22px;box-sizing:border-box;display:flex;flex-direction:column;color:#f4ecd8}
+.sl h1{margin:0;font:900 30px/1.12 G}.sl .sub{margin-top:6px;display:flex;gap:8px;align-items:center;font:700 14px G;color:rgba(244,236,216,.65)}
+.sl .rar{padding:2px 9px;border-radius:6px;background:#ff4d5e;color:#fff;font:800 12px G}
+.sl hr{width:100%;border:0;border-top:1px solid rgba(255,255,255,.1);margin:16px 0}
+.sl .ovr{display:flex;align-items:baseline;gap:10px}.sl .ovr span{font:800 14px G;color:rgba(244,236,216,.6)}.sl .ovr s{font:800 22px Outfit;color:rgba(244,236,216,.4)}.sl .ovr b{font:900 46px/1 Outfit;color:#f4ecd8}.sl .ovr em{font:800 16px G;color:#7fe0a3;font-style:normal}
+.sl .what{margin-top:14px;font:700 14px/1.5 G;color:rgba(244,236,216,.85)}.sl .what b{font-weight:800;color:#ffd77a}
+.sl .cost{margin-top:auto;display:flex;align-items:center;justify-content:space-between;font:700 13px G;color:rgba(244,236,216,.6);margin-bottom:8px}.sl .cost span{display:flex;align-items:center;gap:6px}.sl .cost img{width:16px}
+.go{min-height:62px;border:0;border-radius:14px;background:linear-gradient(#ffe08a,#e7a92a);box-shadow:inset 0 -4px 0 rgba(120,70,0,.35),0 6px 12px rgba(0,0,0,.4);color:#3a2600;font:900 21px G;display:flex;align-items:center;justify-content:center;gap:12px;width:100%}
+.go span{display:flex;align-items:center;gap:6px;font:800 16px G;padding:4px 12px;border-radius:99px;background:rgba(0,0,0,.16);color:#fff6dc}.go img{width:18px}
+.redo{margin-top:12px;align-self:center;font:700 13px G;color:rgba(244,236,216,.6);text-decoration:underline;text-underline-offset:3px}
+html,body{width:1280px;height:800px;background:url(file:///home/claude/shots/v6/T-bg.png) 0 0/1280px 800px}</style></head><body>
+    <div class="box" style="left:289px;top:76px;width:618px;height:646px"><div class="felt"></div><div class="hd"><span class="bk"></span><b>강화</b><span class="lv">+2 / +5</span></div>
+    <i class="spot" style="left:513.55px;top:246.86583333333334px;width:140px;height:140px"></i>
+    <i class="lline" style="left:583.55px;top:242px;height:61.620000000000005px"></i>
+    <div class="loupe" style="left:426px;top:72px;width:170px;height:170px;background-image:url(file:///home/claude/8-ball/web/ui/cue-rose.webp);background-size:3005.6px 137.75666666666666px;background-position:-2845.46px 16.12166666666667px"></div>
+    <img class="cue" src="file:///home/claude/8-ball/web/ui/cue-rose.webp" style="left:20px;top:303.62px;width:578px;height:26.491666666666667px">
+    <i class="str" style="left:158.72px;top:314.2166666666667px;height:48.64916666666667px"></i>
+      <div class="tag" style="--tw:150px;left:83.72px;top:350.86583333333334px;--r:-2deg"><span class="up">+1</span><small>하대</small><b>최대 파워</b><div class="v">107<i>%</i></div><div class="n"></div></div><i class="str" style="left:447.71999999999997px;top:314.2166666666667px;height:48.64916666666667px"></i>
+      <div class="tag" style="--tw:150px;left:372.71999999999997px;top:350.86583333333334px;--r:1.5deg"><span class="up">+1</span><small>상대</small><b>조준선</b><div class="v">106<i>%</i></div><div class="n"></div></div><i class="str" style="left:583.55px;top:314.2166666666667px;height:48.64916666666667px"></i>
+      <div class="tag on" style="--tw:150px;left:450px;top:350.86583333333334px;--r:-1deg"><span class="up"></span><small>팁</small><b>회전</b><div class="v">105<i>%</i></div><div class="n">→ 106%</div></div><span class="slab" style="left:40px;top:524px">강화 단계</span><div class="steps" style="left:40px;width:538px;top:546px"><i class="ln"></i><i class="fl" style="width:122.5px"></i>
+      <div class="st f"><i>+1</i><small>&nbsp;</small></div><div class="st f"><i>+2</i><small>&nbsp;</small></div><div class="st n"><i>+3</i><small><b>각인</b></small></div><div class="st"><i>+4</i><small>&nbsp;</small></div><div class="st"><i>+5</i><small><b>빛</b></small></div></div></div>
+    <div class="box" style="left:910px;top:68px;width:321px;height:664px"><div class="sl"><h1>로즈우드<br>인레이</h1><div class="sub">큐 <span class="rar">신화</span></div><hr>
+      <div class="ovr"><span>OVR</span><s>93</s><b>94</b><em>+1</em></div>
+      <div class="what"><b>팁</b>을 손봐요<br>회전 105% → <b>106%</b></div>
+      <div class="what" style="font-size:13px;color:rgba(244,236,216,.55)">부위를 눌러 고르고, 한 단계씩.<br>실패는 없어요. +3에 이름 각인, +5에 은은한 빛.</div>
+      <div class="cost"><span>비용</span><span><img src="file:///home/claude/8-ball/web/ui/coin.webp">3,750 · 보유 12,480</span></div>
+      <button class="go">강화 +3 <span><img src="file:///home/claude/8-ball/web/ui/coin.webp">3,750</span></button><span class="redo">다시 나누기 · 500</span></div></div></body></html>

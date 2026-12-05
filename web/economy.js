@@ -69,10 +69,10 @@ const ECONOMY = {
   // 티어 단계 (owner 11-29, 12-04): III · II · I in each tier, DIV apart (브론즈: from DIV_BRONZE), 프로 not divided; a division
   // reached the first time pays DIV_PRIZE
   DIV: 100, DIV_BRONZE: [0, 600, 700], DIV_PRIZE: 500,
-  /* 큐 강화 (owner 12-04): +1 .. +UP_MAX, each a point more in a stat the player picks (power, spin or guide - never past
-     STAT_MAX, content/00-rarity.js); never fails. Its price: UP_COST[the step] × UP_MULT[the cue's rarity]; the points put
-     elsewhere again: UP_REDO. */
-  UP_MAX: 5, UP_COST: [300, 700, 1500, 3000, 6000], UP_MULT: [0.5, 1, 1.5, 2, 2.5, 3], UP_REDO: 500,
+  /* 큐 강화 (owner 12-04; 12-05: no choosing - each step's stat is set, upPath): +1 .. +UP_MAX, each a point more in a
+     stat (never past STAT_MAX, content/00-rarity.js); never fails. Its price: UP_COST[the step] × UP_MULT[the cue's rarity].
+     (UP_REDO: what '다시 나누기' cost until 12-05 - paid back once: server/src/core.js upFix) */
+  UP_MAX: 5, UP_COST: [300, 700, 1500, 3000, 6000], UP_MULT: [0.5, 1, 1.5, 2, 2.5, 3], UP_REDO: 500, UP_V: 2,
 };
 // a ranked game's rules, the same for everyone (the app plays them; the server's room plays them again)
 /* games not open yet (owner 11-20: 스누커 - debug accounts only, a lock and '곧 출시' for the rest): the app locks their
@@ -157,6 +157,15 @@ const upStat = (cue, up) => {
 };
 // may a cue's stat k (0 power, 1 spin, 2 guide) take one more point?
 const upRoom = (cue, up, k) => { const u = (Array.isArray(up) ? up : [0, 0, 0]).slice(); const before = upStat(cue, u)[UP_STATS[k]]; u[k] = (u[k] | 0) + 1; return upStat(cue, u)[UP_STATS[k]] > before; };
+/* Each step's stat is set (owner 12-05: 'no choosing; show the OVR and each stat's change beside it, as Brawl Stars'): the
+   cue's own order of its stats, highest first (its character; ties: power, spin, guide), and the steps go main, second,
+   main, third, main - +3 and +5 on its main. A stat at its cap passes the point to the next in that order. upAt: the points
+   ([power, spin, guide]) after lv steps; upNext: the stat the next step raises (null at the top, or nowhere to go). */
+const upOrder = cue => { const s = (cue && cue.stat) || {}; return [0, 1, 2].sort((a, b) => (s[UP_STATS[b]] || 0) - (s[UP_STATS[a]] || 0) || a - b); };
+const UP_PATH = [0, 1, 0, 2, 0];
+const upStep = (cue, u, n) => { const o = upOrder(cue), want = o[UP_PATH[n]]; for (const k of [want, ...o.filter(x => x !== want)]) if (upRoom(cue, u, k)) return k; return null; };
+const upAt = (cue, lv) => { const u = [0, 0, 0]; for (let n = 0; n < Math.min(lv | 0, ECONOMY.UP_MAX); n++) { const k = upStep(cue, u, n); if (k == null) break; u[k]++; } return u; };
+const upNext = (cue, lv) => lv >= ECONOMY.UP_MAX ? null : upStep(cue, upAt(cue, lv), lv | 0);
 const tourPayout = stake => Math.floor(stake * 2 * (1 - ECONOMY.TOUR_CUT));
 const priceOf = item => ECONOMY.PRICE[Math.max(0, Math.min(ECONOMY.PRICE.length - 1, item.rarity || 0))];
 // how sure a rating is after `days` without a ranked game: it grows less sure with time (Glicko's c)
@@ -173,4 +182,4 @@ const damaAfter = (a, b, aWon, rdA, rdB) => {
   const A = one(a, ra, b, rb, s), B = one(b, rb, a, ra, 1 - s);
   return [A[0], B[0], A[1], B[1]];
 };
-if (typeof module !== 'undefined') module.exports = { ECONOMY, SOON_MODES, soonFor, RANKED_RULES, RANKED_TIERS, FAMILIES, familyOf, rankedRules, tierOf, inviteRules, matchCoins, rankedCoins, shareOf, streakBonus, jackpotOf, divisionOf, DIV_NAMES, upCost, upStat, upRoom, UP_STATS, tourPayout, priceOf, damaAfter, rdNow };
+if (typeof module !== 'undefined') module.exports = { ECONOMY, SOON_MODES, soonFor, RANKED_RULES, RANKED_TIERS, FAMILIES, familyOf, rankedRules, tierOf, inviteRules, matchCoins, rankedCoins, shareOf, streakBonus, jackpotOf, divisionOf, DIV_NAMES, upCost, upStat, upRoom, UP_STATS, upOrder, upAt, upNext, tourPayout, priceOf, damaAfter, rdNow };

@@ -66,7 +66,8 @@ export class Vault extends DurableObject {
     if (path === '/v1/buy') return json(this.core.buy(body));
     // (경제 v5, owner 12-04: 큐 강화, the family the card shows, a title worn before, the quests - core.js)
     if (path === '/v1/upgrade') return json(this.core.upgrade(body));
-    if (path === '/v1/regroup') return json(this.core.regroup(body));
+    if (path === '/v1/regroup') return json({ ok: false, why: '강화는 이제 정해진 순서로 올라요' });   // (12-05: gone - an old app)
+    if (path === '/v1/fav') return json(this.core.fav(body));
     if (path === '/v1/show') return json(this.core.show(body));
     if (path === '/v1/legacy') return json(this.core.legacy(body));
     if (path === '/v1/quest/claim') return json(this.core.claim(body));

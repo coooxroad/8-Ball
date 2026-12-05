@@ -4,8 +4,8 @@
    POST /v1/account                 -> { id, key }   a new account; the app keeps both (key is shown once, kept only hashed)
    GET  /v1/me                      -> { coin, dia, dama, owned, solved } (and now: the server's time)
    POST /v1/buy     { req, kind, id }                 buy an item from content/ at its rarity's price
-   POST /v1/upgrade { req, id, k }                    큐 강화: one step more in stat k (0 power, 1 spin, 2 guide)
-   POST /v1/regroup { req, id, up }                   큐 강화: the points put elsewhere ([power, spin, guide])
+   POST /v1/upgrade { req, id }                       큐 강화: one step more, its stat set by the cue (economy.js upAt)
+   POST /v1/fav     { kind, id, on }                  즐겨찾기: a card starred (on) or not, first in 내 장비
    POST /v1/show    { fam }                           the family the card shows (carom, pocket, snooker; null the highest)
    POST /v1/legacy  { id }                            a title worn before 12-04, kept
    POST /v1/quest/claim { req, per, id }              a quest's reward ('day' | 'week')

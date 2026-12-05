@@ -1013,15 +1013,23 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
   ok(v.me().quests.day.all, 'v5: all three of the day give their own reward');
   // 큐 강화
   const cue = E.CUES.find(c => c.rarity === 2); v.give('cue', cue.id); v.pay('test', 100000, 0);
-  const c2 = v.me().coin, u1 = v.upgrade({ req: req(), id: cue.id, k: 1 });
-  ok(u1.ok && u1.up[1] === 1 && v.me().coin === c2 - E.upCost(2, 0) && v.me().ups[cue.id][1] === 1, `v5: one step of 큐 강화 at its price (${u1.cost})`);
-  ok(!v.upgrade({ req: req(), id: E.CUES.find(c => c.rarity === 4 && !v.owns('cue', c.id)).id, k: 0 }).ok, 'v5: only a cue the account owns');
-  const full = E.CUES.find(c => c.stat && c.stat.spin >= E.STAT_MAX - 1 && c.rarity > 0);
-  if (full) { v.give('cue', full.id); const u = E.upRoom(full, [0, 0, 0], 1); ok(!u || v.upgrade({ req: req(), id: full.id, k: 1 }).ok, 'v5: a stat at its cap takes no more'); }
-  for (let i = 0; i < 4; i++) v.upgrade({ req: req(), id: cue.id, k: 0 });
-  ok(!v.upgrade({ req: req(), id: cue.id, k: 2 }).ok && v.upOf(cue.id).reduce((a, b) => a + b) === X.UP_MAX, 'v5: at most +5');
-  const c3 = v.me().coin, rg = v.regroup({ req: req(), id: cue.id, up: [1, 2, 2] }); ok(rg.ok && v.me().coin === c3 - X.UP_REDO && v.upOf(cue.id).join() === '1,2,2', 'v5: the points put elsewhere for a price');
-  ok(!v.regroup({ req: req(), id: cue.id, up: [5, 1, 0] }).ok, 'v5: no more points than there are');
+  const c2 = v.me().coin, u1 = v.upgrade({ req: req(), id: cue.id, k: 2 }), o = E.upOrder(cue);
+  ok(u1.ok && u1.up[o[0]] === 1 && v.me().coin === c2 - E.upCost(2, 0) && v.me().ups[cue.id][o[0]] === 1, `v5: one step of 큐 강화 at its price, on the cue's own main stat whatever is asked (${u1.cost})`);
+  ok(!v.upgrade({ req: req(), id: E.CUES.find(c => c.rarity === 4 && !v.owns('cue', c.id)).id }).ok, 'v5: only a cue the account owns');
+  for (let i = 0; i < 4; i++) v.upgrade({ req: req(), id: cue.id });
+  const u5 = v.upOf(cue.id);
+  ok(!v.upgrade({ req: req(), id: cue.id }).ok && u5.reduce((a, b) => a + b) === X.UP_MAX && u5.join() === E.upAt(cue, 5).join(), `v5: at most +5, on the set path (${u5})`);
+  ok(E.upAt(cue, 5)[o[0]] >= 2 && E.upAt(cue, 2)[o[1]] === 1, 'v5: the path - main, second, main, third, main');
+  const full = E.CUES.find(c => c.stat && c.rarity > 0 && Math.max(c.stat.power || 0, c.stat.spin || 0, c.stat.guide || 0) >= E.STAT_MAX);
+  if (full) { const st = E.upStat(full, E.upAt(full, 5)); ok(E.UP_STATS.every(k => st[k] <= (k === 'power' && full.reward ? E.POWER_MAX : E.STAT_MAX)) && E.upAt(full, 5).reduce((a, b) => a + b) === 5, 'v5: a stat at its cap passes the point on'); }
+  ok(!v.regroup, 'v5: 다시 나누기 is gone');
+  // (12-05) an account from before: its picked points put on the path, 다시 나누기 paid back
+  const fx = vault(); fx.init('fx'); fx.give('cue', cue.id); fx.set('up:' + cue.id, [0, 0, 0].map((x, j) => j === o[2] ? 2 : 0)); fx.set('upv', 1);
+  fx.sql.exec(`INSERT INTO ledger (at, what, coin, dia) VALUES (?, ?, ?, 0)`, Date.now(), 'regroup ' + cue.id, -X.UP_REDO);
+  const fc = fx.get('coin', 0), fm = fx.me();
+  ok(fm.ups[cue.id].join() === E.upAt(cue, 2).join() && fm.coin === fc + X.UP_REDO && fx.me().coin === fc + X.UP_REDO, 'v5: old upgrades on the path, 다시 나누기 paid back once');
+  // 즐겨찾기
+  ok(v.fav({ kind: 'cue', id: cue.id, on: true }).ok && v.me().fav.cue.includes(cue.id) && v.fav({ kind: 'cue', id: cue.id, on: false }).ok && !v.me().fav.cue.includes(cue.id) && !v.fav({ kind: 'cue', id: 'nope', on: true }).ok, 'v5: a card starred and not');
   // the family the card shows; a title worn before; titles and achievement faces are not sold
   ok(v.show({ fam: 'pocket' }).ok && v.me().show === 'pocket' && !v.show({ fam: 'x' }).ok, 'v5: the family the card shows');
   ok(!v.buy({ req: req(), kind: 'title', id: 'pro' }).ok && !v.buy({ req: req(), kind: 'card', id: 'goldleaf' }).ok && v.buy({ req: req(), kind: 'card', id: 'cherry' }).ok, 'v5: titles and faces a 도전과제 opens are not sold, the shop\'s are');
