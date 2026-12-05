@@ -391,6 +391,28 @@ function createAudio(isOn) {
       g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); o.connect(g); g.connect(ui); o.start(t); o.stop(t + 0.62);
       [3.1, 4.3, 5.2, 6.7, 7.9, 9.4].forEach((r, k) => uiHit('note', 0.05, 11000, 0.03 + k * 0.045 + Math.random() * 0.02, r));
     },
+    // 큐 강화's burst (62-cue-fx.js): a sub drop, a bright noise blast falling, a high ring over it
+    blast() {
+      if (!ready()) return; const t = ac.currentTime;
+      const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.55);
+      g.gain.setValueAtTime(0.75, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65); o.connect(g); g.connect(ui); o.start(t); o.stop(t + 0.67);
+      if (white) { const n = ac.createBufferSource(), f = ac.createBiquadFilter(), h = ac.createGain(); n.buffer = white; f.type = 'bandpass'; f.Q.value = 0.8; f.frequency.setValueAtTime(5200, t); f.frequency.exponentialRampToValueAtTime(600, t + 0.5);
+        h.gain.setValueAtTime(0.32, t); h.gain.exponentialRampToValueAtTime(0.0001, t + 0.55); n.connect(f); f.connect(h); h.connect(ui); n.start(t); n.stop(t + 0.6); }
+      for (const [f, a, d] of [[1568, 0.08, 1.2], [2349, 0.05, 0.9], [3136, 0.03, 0.6]]) { const b = ac.createOscillator(), h = ac.createGain(); b.frequency.value = f;
+        h.gain.setValueAtTime(0.0001, t + 0.02); h.gain.exponentialRampToValueAtTime(a, t + 0.03); h.gain.exponentialRampToValueAtTime(0.0001, t + d); b.connect(h); h.connect(ui); b.start(t); b.stop(t + d + 0.02); }
+    },
+    // a big word slammed on: a short punchy knock with a click on top
+    thud() {
+      if (!ready()) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.09);
+      g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14); o.connect(g); g.connect(ui); o.start(t); o.stop(t + 0.15); uiHit('tick', 0.35, 6000, 0, 0.8);
+    },
+    // 돌파's new card set down: a bright chord rising in quick steps, sparkles after
+    reveal() {
+      if (!ready()) return; const t = ac.currentTime;
+      [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, k) => { const o = ac.createOscillator(), g = ac.createGain(), at = t + k * 0.05; o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.12, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + 1.1 - k * 0.12); o.connect(g); g.connect(ui); o.start(at); o.stop(at + 1.2); });
+      [3, 4, 5, 6, 8].forEach((r, k) => uiHit('note', 0.05, 11000, 0.25 + k * 0.06, r));
+    },
     // a rating lost: two soft notes falling (until div-down.wav comes)
     down() {
       if (!ready()) return; const t = ac.currentTime;

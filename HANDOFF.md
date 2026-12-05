@@ -382,8 +382,12 @@ AGENTS.md는 "코드를 어떻게 고치나"를, 이 파일은 "이 소유자와
   (`breakAdd`, OVR 약 +2~3), 이후 강화 없음. 서버 `core.js breakthrough`·`/v1/break`·`me().bks`, 랭킹 방은 `gear.bk` →
   `log.bks` → `check.js vMax`. 특성은 나중 업데이트.
   12-06: 궁극도 돌파(보석 400) → **시크릿**(`rarOf` 6, `rcls(6)` = 'r5 sec' - 궁극 카드에 시크릿 모양, 74-shop-cards.css의 `.sec`).
-  내 장비에서 돌파한 등급 줄로 옮겨 묶음. 연출은 강화와 다른 `cueBreakFx`(카드에 금 → 산산조각 → 새 테두리 카드, 링·빛기둥,
-  등급 태그 뒤집힘; 소리 `SND.crack`·`SND.shatter`). 어드민 '큐 강화 초기화'(한 큐/모든 큐, 환불 선택 - `adminGrant reup/refund`).
+  내 장비에서 돌파한 등급 줄로 옮겨 묶음. 어드민 '큐 강화 초기화'(한 큐/모든 큐, 환불 선택 - `adminGrant reup/refund`).
+- 강화·돌파 연출(12-06, 소유자가 시안 6개 중 고름: 강화 '에너지 흡수', 돌파 '산산조각 v2'): `app/62-cue-fx.js` - 캔버스 한 장,
+  프레임마다 시간 t의 순수 함수(시안과 같은 방식)라 탭하면 끝 장면으로 건너뜀. 강화: 금빛 알갱이 흡수 → 0.06초 멈춤 → 폭발
+  (번쩍·고리 2·불꽃·다이아·화면 튕김) → '+n' → 능력치·OVR. 돌파: 금 3번 → 멈춤 → 조각이 화면 쪽으로 → 화이트아웃이 새 색으로
+  → 새 카드가 돌며 날아와 자리 잡음 → 등급 이름 쾅 → 등급·OVR. 소리 `SND.blast/thud/reveal`(+ crack/shatter/rise/count).
+  예전 `#cueForge`/`#cueBreak` DOM 연출과 CSS는 지움.
 - 보상 연출 소리(12-05, 소유자: '효과음 돌려먹기 그만'): `SND.line(i)` 영수증 줄(음계 한 칸씩), `count(k)` 숫자 굴림 틱, `bonus(i,big)` 보너스 쾅+종,
   `total()` 합계 쿵, `rise(d)` 강화 충전 숨, `ring()` 강화 쇳소리. 진동은 `buzz(ms,amp)`(50-rise.js) → APK `CueAndroid.buzz`(VIBRATE 권한).
   `tap`·`good`을 새 연출에 다시 쓰지 말 것. 합성이 어려운 소리는 `tasks/gpt-sounds-12.md` 콘셉트로 소유자가 GPT 에셋을 준다.
