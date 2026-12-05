@@ -181,20 +181,22 @@
 #cueForge .cf-cue{position:absolute;left:50%;top:44%;width:min(1000px,92vw);translate:-50% -50%;rotate:-8deg;animation:cf-in .6s cubic-bezier(.2,1.3,.4,1) both}
 #cueForge .cf-cue img{display:block;width:100%;filter:drop-shadow(0 18px 20px rgba(0,0,0,.7)) drop-shadow(0 0 30px rgba(255,190,80,.35))}
 @keyframes cf-in{from{translate:-30% -50%;opacity:0;scale:.8}}
-#cueForge .cf-tip{position:absolute;left:98%;top:50%;width:0;height:0}
-#cueForge .cf-glow{position:absolute;width:200px;height:200px;left:-100px;top:-100px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffe7a0 18%,rgba(255,170,50,.35) 42%,transparent 70%);scale:.15;opacity:0}
-/* the charge (.9 s): dim, trembling harder, the tip's light swelling */
-#cueForge.charge .cf-cue img{filter:brightness(.55) drop-shadow(0 18px 20px rgba(0,0,0,.7));animation:cf-shake .9s ease-in both}
-#cueForge.charge .cf-glow{animation:cf-swell .9s ease-in both}
+#cueForge .cf-shine{position:absolute;inset:0;pointer-events:none;-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat;
+  background:linear-gradient(100deg,transparent 0 40%,rgba(255,240,200,.95) 48%,#fff 50%,rgba(255,240,200,.95) 52%,transparent 60%) 0 0/300% 100% no-repeat;mix-blend-mode:screen;opacity:0}
+/* the charge (.9 s): dim, trembling harder, a light running butt to tip along the whole cue, faster each time */
+#cueForge.charge .cf-cue img{filter:brightness(.5) drop-shadow(0 18px 20px rgba(0,0,0,.7));animation:cf-shake .9s ease-in both}
+#cueForge.charge .cf-shine{opacity:1;animation:cf-run .45s linear 0s 1,cf-run .27s linear .45s 1,cf-run .18s linear .72s 1}
+@keyframes cf-run{from{background-position:100% 0}to{background-position:0 0}}
 @keyframes cf-shake{0%{translate:0 0}20%{translate:1px 0}40%{translate:-1px 1px}60%{translate:2px -1px}70%{translate:-2px 1px}80%{translate:3px -2px}90%{translate:-3px 2px}100%{translate:3px -1px}}
-@keyframes cf-swell{from{scale:.15;opacity:0}to{scale:1;opacity:1}}
 #cueForge.charge .cf-rays{animation:none}
 #cueForge.charge .cf-rays,#cueForge.charge .cf-st,#cueForge.charge .cf-nm,#cueForge.charge .cf-chg,#cueForge.charge .cf-eng,#cueForge.charge .cf-tap{opacity:0}
-/* the strike */
-#cueForge .cf-burst{position:absolute;width:340px;height:340px;left:-170px;top:-170px;background:radial-gradient(circle,#fff 0,#ffe7a0 12%,rgba(255,170,50,.5) 30%,transparent 62%);opacity:0}
+/* the strike: the whole cue white-hot a moment, a burst behind its middle, the sparks out from it */
+#cueForge.hit:not(.quiet) .cf-shine{background:rgba(255,246,220,1);animation:cf-hot .55s ease-out both}
+@keyframes cf-hot{0%{opacity:1}100%{opacity:0}}
+#cueForge .cf-burst{position:absolute;left:50%;top:44%;width:min(900px,90vw);height:260px;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,#fff 0,#ffe7a0 20%,rgba(255,170,50,.45) 50%,transparent 100%);opacity:0;rotate:-8deg}
 #cueForge.hit .cf-burst{animation:cf-burst 1.4s ease-out both}
-@keyframes cf-burst{0%{scale:.6;opacity:1}15%{scale:1.4}100%{scale:.8;opacity:.55}}
-#cueForge.hit .cf-glow{opacity:0;transition:opacity .2s}
+@keyframes cf-burst{0%{scale:.4 .2;opacity:1}18%{scale:1.1 1.2}100%{scale:1 .9;opacity:.35}}
+#cueForge .cf-core{position:absolute;left:50%;top:44%;width:0;height:0}
 #cueForge .cf-flash{position:absolute;inset:0;background:#fff8e2;opacity:0;pointer-events:none}
 #cueForge.hit:not(.quiet) .cf-flash{animation:cf-flash .45s ease-out both}
 @keyframes cf-flash{0%{opacity:.85}100%{opacity:0}}

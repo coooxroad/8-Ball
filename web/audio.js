@@ -364,6 +364,28 @@ function createAudio(isOn) {
         g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(a, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(ui); o.start(t); o.stop(t + d + 0.02); }
       uiHit('tick', 0.4, 1200, 0, 0.5);
     },
+    // the rating's ring filling: a soft sine gliding up an octave over d seconds, a faint shimmer on it
+    fill(d) {
+      if (!ready()) return; const t = ac.currentTime, o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o2.type = 'triangle'; o.frequency.setValueAtTime(392, t); o.frequency.exponentialRampToValueAtTime(784, t + d); o2.frequency.setValueAtTime(784.6, t); o2.frequency.exponentialRampToValueAtTime(1569, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.08); g.gain.setValueAtTime(0.05, t + d * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.1);
+      o.connect(g); o2.connect(g); g.connect(ui); o.start(t); o2.start(t); o.stop(t + d + 0.12); o2.stop(t + d + 0.12);
+    },
+    // a division reached: a bright rising arpeggio, a low boom under it, a shimmer after (until div-up.wav comes: tasks/gpt-sounds-12.md)
+    promote() {
+      if (!ready()) return; const t = ac.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => { const o = ac.createOscillator(), g = ac.createGain(), at = t + k * 0.07; o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.14, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.9 - k * 0.1); o.connect(g); g.connect(ui); o.start(at); o.stop(at + 1); });
+      const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.4);
+      g.gain.setValueAtTime(0.55, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); o.connect(g); g.connect(ui); o.start(t); o.stop(t + 0.52);
+      [2, 2.5, 3, 4, 5].forEach((r, k) => uiHit('note', 0.06, 9000, 0.3 + k * 0.05, r));
+    },
+    // a rating lost: two soft notes falling (until div-down.wav comes)
+    down() {
+      if (!ready()) return; const t = ac.currentTime;
+      [[392, 0], [311.13, 0.18]].forEach(([f, dt]) => { const o = ac.createOscillator(), g = ac.createGain(), at = t + dt; o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.12, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.6); o.connect(g); g.connect(ui); o.start(at); o.stop(at + 0.62); });
+    },
     tap() { uiHit('tick', 0.22, 5000, 0, 1); },
     // the fine-aim dial: one soft detent click per ridge, pitched up a little the faster it is rolled
     dial(speed) { uiHit('tick', 0.09, 2600, 0, 1.25 + Math.min(0.5, speed || 0)); },

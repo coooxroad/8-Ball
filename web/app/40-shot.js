@@ -94,7 +94,7 @@ function perfectAsk(a, o) {
   if (!j.res) return null;
   a.pfDone = true; a.pfPlan = j.res.plan || null;
   if (a.pfPlan && a.pfPlan.perfect) { const f = a.pfPlan.perfect, l = [];
-    if (f.spin && !o.spin) l.push('당점'); if (f.masse && !o.masse) l.push('맛세이'); if (f.need < (o.cush | 0)) l.push(`쿠션 ${f.need}`);
+    if (o.spin && !f.spin) l.push('당점 없이'); if (o.masse && !f.masse) l.push('맛세이 없이'); if (f.need < (o.cush | 0)) l.push(`쿠션 ${f.need}`);
     if (l.length) toast(`100%: ${l.join(' · ')}로 풀어서 찾음`, '', 1600); }
   else if (!a.pfPlan) toast('100%: 들어가는 샷 없음 · 봇이 침', '', 1600);
   return a.pfPlan || aiAsk(a);

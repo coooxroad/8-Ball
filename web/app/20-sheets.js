@@ -66,8 +66,8 @@ function sheetDebug() {
     el('div', { class: 'lab', text: '대신 치기' }),
     el('div', { class: 'seg' }, [[false, '끄기'], ['rating', '레이팅 봇'], ['perfect', '100%']].map(([v, t]) => el('button', { 'aria-pressed': String((prefs.dbgAuto === true ? 'rating' : prefs.dbgAuto || false) === v), text: t, onclick: () => { prefs.dbgAuto = v; savePrefs(); sheetDebug(); } }))),
     ...(prefs.dbgAuto === 'perfect' ? [
-      el('div', { class: 'lab', text: '100% · 맛세이' }), el('div', { class: 'seg' }, [[false, '금지'], [true, '허용']].map(([v, t]) => el('button', { 'aria-pressed': String(!!prefs.dbgMasse === v), text: t, onclick: () => { prefs.dbgMasse = v; savePrefs(); sheetDebug(); } }))),
-      el('div', { class: 'lab', text: '100% · 당점' }), el('div', { class: 'seg' }, [[false, '가운데 고정'], [true, '바꿈']].map(([v, t]) => el('button', { 'aria-pressed': String((prefs.dbgSpin !== false) === v), text: t, onclick: () => { prefs.dbgSpin = v; savePrefs(); sheetDebug(); } }))),
+      el('div', { class: 'lab', text: '100% · 맛세이' }), el('div', { class: 'seg' }, [[false, '안 씀'], [true, '꼭 씀']].map(([v, t]) => el('button', { 'aria-pressed': String(!!prefs.dbgMasse === v), text: t, onclick: () => { prefs.dbgMasse = v; savePrefs(); sheetDebug(); } }))),
+      el('div', { class: 'lab', text: '100% · 당점' }), el('div', { class: 'seg' }, [[false, '가운데'], [true, '꼭 바꿈']].map(([v, t]) => el('button', { 'aria-pressed': String((prefs.dbgSpin !== false) === v), text: t, onclick: () => { prefs.dbgSpin = v; savePrefs(); sheetDebug(); } }))),
       el('div', { class: 'lab', text: '100% · 최소 쿠션 (캐롬: 수구 · 포켓: 수구가 목적구 전 + 목적구가 포켓 전)' }), el('div', { class: 'seg' }, [0, 1, 2, 3, 4, 5].map(n => el('button', { 'aria-pressed': String((+prefs.dbgCush || 0) === n), text: String(n), onclick: () => { prefs.dbgCush = n; savePrefs(); sheetDebug(); } }))),
     ] : prefs.dbgAuto ? [
       el('div', { class: 'lab', text: `레이팅 봇 · ${+prefs.dbgAutoR || 1100}` }),

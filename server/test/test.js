@@ -259,24 +259,27 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
   ok(L.ask({ acct: 'a', dama: 30, name: 'A', icon: 1 }).waiting, 'lobby: one alone waits');
   const b = L.ask({ acct: 'b', dama: 32, name: 'B', icon: 2 }); ok(b.room && b.seat === 0 && b.opp.name === 'A', 'lobby: two close in rating are paired at once');
   const a = L.ask({ acct: 'a', dama: 30, name: 'A', icon: 1 }); ok(a.room === b.room && a.seat === 1 && a.token !== b.token && a.seed === b.seed, 'lobby: the other hears the same room, its own seat');
-  ok(L.ask({ acct: 'c', dama: 460, name: 'C' }).waiting && L.ask({ acct: 'd', dama: 660, name: 'D' }).waiting, 'lobby: far apart, they wait');
+  ok(L.ask({ acct: 'c', dama: 460, name: 'C' }).waiting && L.ask({ acct: 'd', dama: 760, name: 'D' }).waiting, 'lobby: far apart, they wait');
   // (11-16: the devices played the base rules while the room replayed the tier's - every ranked game ended 무효)
   { const T = E.ECONOMY.TIER_AT, F = new LobbyCore('four', () => 0, () => 20000); F.ask({ acct: 'p', dama: T[4] + 1, name: 'P' }); const y = F.ask({ acct: 'q', dama: T[4] + 3, name: 'Q' });
     const { sql, tx } = sqlOf(), R = new RoomCore(sql, () => {}, tx); R.init(F.lastInit);
     ok(y.rules && y.rules.target === 7 && y.rules.finish === 'three' && y.rules.ot && JSON.stringify(y.rules) === JSON.stringify(R.get('room').rules), `lobby: the devices are told the room's own rules (${JSON.stringify(y.rules)})`); }
-  t = 5000; L.ask({ acct: 'c', dama: 460 }); t = 10000; L.ask({ acct: 'c', dama: 460 }); L.ask({ acct: 'd', dama: 660 }); t = 14000; L.ask({ acct: 'c', dama: 460 });
-  t = 16000; ok(L.ask({ acct: 'd', dama: 660 }).waiting, 'lobby: 200 apart is still too far after 16 s');
-  L.ask({ acct: 'c', dama: 460 }); t = 20000; L.ask({ acct: 'd', dama: 660 });
+  t = 5000; L.ask({ acct: 'c', dama: 460 }); t = 10000; L.ask({ acct: 'c', dama: 460 }); L.ask({ acct: 'd', dama: 760 }); t = 14000; L.ask({ acct: 'c', dama: 460 });
+  t = 16000; ok(L.ask({ acct: 'd', dama: 760 }).waiting, 'lobby: 300 apart is still too far after 16 s');
+  L.ask({ acct: 'c', dama: 460 }); t = 20000; L.ask({ acct: 'd', dama: 760 });
   t = 20500; const c = L.ask({ acct: 'c', dama: 460 }); ok(c.room && c.standIn && c.standIn.name && c.opp.name === c.standIn.name, 'lobby: a stand-in after waiting long');
   ok(c.standIn.version === 3 && c.standIn.dama === c.opp.dama && c.standIn.skill > 0.1 && c.standIn.skill < 0.25, 'lobby: the stand-in carries the displayed rating and its v3 ability');
   t = 40000; ok(L.ask({ acct: 'e', dama: 30 }).waiting && !L.wait.has('d'), 'lobby: one not heard from has left');
-  // each player's own wait before a stand-in (standInDelay): 30% 10-20 s, 50% 20-30 s, 20% 30-60 s
+  // (an account in debug mode: the game at once - owner 12-05)
+  { let u = 0; const D = new LobbyCore('nine', () => u, () => 20000); const g = D.ask({ acct: 'z', dama: 900, name: 'Z', debug: 1 });
+    ok(g.room && g.standIn, 'lobby: debug mode, a stand-in at once'); }
+  // each player's own wait before a stand-in (standInDelay - owner 12-05: within 30 s, mostly within 20): 80% 6-20 s, 20% 20-30 s
   { const n = 20000, ds = []; let s = 7; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
     for (let i = 0; i < n; i++) ds.push(standInDelay(rnd));
     const share = (a, b) => ds.filter(d => d >= a && d < b).length / n;
-    ok(ds.every(d => d >= 10000 && d <= 60000), 'stand-in wait: always 10-60 s');
-    ok(Math.abs(share(10000, 20000) - 0.3) < 0.02 && Math.abs(share(20000, 30000) - 0.5) < 0.02 && Math.abs(share(30000, 60001) - 0.2) < 0.02,
-      `stand-in wait: 30 / 50 / 20% (${[share(10000, 20000), share(20000, 30000), share(30000, 60001)].map(x => (x * 100).toFixed(1)).join(' / ')})`);
+    ok(ds.every(d => d >= 6000 && d <= 30000) && STAND_IN_AFTER === 30000, 'stand-in wait: always 6-30 s');
+    ok(Math.abs(share(6000, 20000) - 0.8) < 0.02 && Math.abs(share(20000, 30001) - 0.2) < 0.02,
+      `stand-in wait: 80 / 20% (${[share(6000, 20000), share(20000, 30001)].map(x => (x * 100).toFixed(1)).join(' / ')})`);
     // a player asking every two seconds gets theirs at their own time, and one answer late by 10 s does not start it again
     let u = 0; const M = new LobbyCore('nine', () => u, () => 13000);
     for (; u < 13000; u += 2000) ok(M.ask({ acct: 'q', dama: 30, name: 'Q' }).waiting, 'stand-in wait: waits its own time');

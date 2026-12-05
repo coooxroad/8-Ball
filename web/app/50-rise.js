@@ -59,18 +59,34 @@ const rise = {
     const totAt = at[steps.length] + 0.1, flyAt0 = totAt + 0.55;
     rise.settle = pay ? flyAt0 : ringEnd; rise.skipped = false;
     rise.end = (pay ? flyAt0 + 1.3 : ringEnd + 1.5);
+    // (12-05 - owner: '레이팅 올라가는 것도 연출 강화': the +n stamped with a knock; the count ticking up a glide under it,
+    // sparks off the ring's head as it runs; the number popped as it lands; a division reached - the ring held full a
+    // moment, then the flash, the shake, the buzz, a fanfare; a loss - the number shaken no, two notes falling)
+    const sp = []; let held = 0, dvAt = 0, fillAt = 0, landAt = 0, lastShown = o.from, tickT = 0;
     let t0 = performance.now(), coinsAt = 0, burstAt = 0, shownLines = 0, lastName = '', sum = null, target = 0, shownSum = 0, lastN = -1, tickAt = 0, nBonus = 0, summed = 0, lastF = t0;
     rise.t = 0;
     const frame = () => {
       if (!rise.box) return;
-      const now = performance.now(); rise.t += (now - t0) / 1000; t0 = now; const t = rise.t;
-      const z = rise.at(o, t), T = z.div;
+      const now = performance.now(), dtr = (now - t0) / 1000; t0 = now;
+      // (the hit-stop: a division's ring held full for .14 s before it bursts)
+      if (gain && rise.at(o, rise.t).up && !held && rise.t + dtr > 1.15 && !rise.skipped) { held = now + 140; rise.t = 1.149; }
+      if (held && now < held) { /* (held) */ } else rise.t += dtr;
+      const t = rise.t, z = rise.at(o, t), T = z.div;
+      const quiet = rise.skipped;
+      if (!dvAt && t > 0.42) { dvAt = 1; if (!quiet) { (gain ? SND.line : SND.count)(gain ? 2 : 0); } }
+      if (gain && !fillAt && t > 0.55 && o.to > o.from) { fillAt = 1; if (!quiet) SND.fill(z.up ? 1.6 : 1.0); }
+      if (z.shown !== lastShown) { lastShown = z.shown; if (!quiet && gain && now - tickT > 60) { tickT = now; SND.count(clamp01((z.shown - o.from) / Math.max(1, o.to - o.from))); } }
+      if (!landAt && ((gain && z.shown === o.to && t > 0.6) || (!gain && t > 0.5))) { landAt = 1;
+        if (!quiet) { if (gain) { num.animate([{ transform: 'scale(1.32)', color: '#fff6d0', textShadow: '0 0 24px rgba(255,210,90,.9)' }, { transform: 'scale(.96)', offset: 0.6 }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,1.5,.4,1)' }); buzz(10, 70); }
+          else { num.animate([{ transform: 'none' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(2px)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); SND.down(); } } }
       num.textContent = z.shown.toLocaleString('ko-KR'); left.textContent = z.left;
       if (lastName !== T.dname) { lastName = T.dname; name.textContent = T.dname; pips.querySelectorAll('i').forEach((p, k) => { p.className = T.d == null ? 'f' : k < T.d ? 'f' : k === T.d ? 'on' : ''; }); }
       name.style.color = TIER_TONE[T.id].flat;
       // the division reached: once, the burst - the light, the paper bits, the name stamped, the prize
       if (z.up && z.burst > 0 && !burstAt) {
-        burstAt = 1; box.classList.add('burst'); SND.good(); rise.bits(box, TIER_TONE[B.id].flat);
+        burstAt = 1; box.classList.add('burst'); rise.bits(box, TIER_TONE[B.id].flat);
+        if (!rise.skipped) { SND.promote(); buzz(45, 255); const fl = box.appendChild(el('i', { class: 'rs-flash' })); fl.animate([{ opacity: 0.7 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }).finished.then(() => fl.remove());
+          box.animate([{ transform: 'none' }, { transform: 'translate(12px,-8px)' }, { transform: 'translate(-10px,6px)' }, { transform: 'translate(5px,-3px)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }); }
         name.replaceChildren(el('s', { text: A.dname + ' → ' }), el('b', { text: B.dname })); lastName = '';
         name.animate([{ transform: 'scale(1.6) rotate(-6deg)', opacity: 0 }, { transform: 'scale(.92) rotate(-3deg)', opacity: 1, offset: 0.6 }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,1.4,.4,1)' });
         if (first) { const ch = el('div', { class: 'rs-chunk' }, [el('i'), el('b', { text: '+' + ECONOMY.DIV_PRIZE }), el('small', { text: '단계 첫 도달' })]); box.appendChild(ch); }
@@ -86,7 +102,13 @@ const rise = {
       if (z.ghost && z.gain) arc(z.fill, z.trail, `rgba(255,248,220,${0.55 + 0.25 * Math.sin(t * 9)})`);   // (the gain to come, pale and pulsing)
       if (z.ghost && !z.gain) arc(z.fill, z.trail, '#e5584f');                                            // (the loss, red, draining)
       arc(0, z.fill, fillStyle);
-      if (z.fill > 0.01) { const a = a0 + z.fill * Math.PI * 2; g.fillStyle = '#fff'; g.shadowColor = nx; g.shadowBlur = 14; g.beginPath(); g.arc(R + r * Math.cos(a), R + r * Math.sin(a), w * 0.42, 0, 7); g.fill(); g.shadowBlur = 0; }
+      if (z.fill > 0.01) { const a = a0 + z.fill * Math.PI * 2, hx = R + r * Math.cos(a), hy = R + r * Math.sin(a), moving = gain && t > 0.55 && z.fill < z.p1 - 1e-3;
+        // (sparks thrown off the head while it runs, falling away behind it)
+        if (moving && !rise.skipped) for (let k = 0; k < 4; k++) { const q = a + Math.PI / 2 + (Math.random() - 0.5) * 1.6, v = 40 + Math.random() * 90; sp.push({ x: hx, y: hy, vx: -Math.cos(q) * v, vy: -Math.sin(q) * v, l: 0.5 + Math.random() * 0.3, t: 0 }); }
+        g.fillStyle = '#fff'; g.shadowColor = nx; g.shadowBlur = moving ? 24 : 14; g.beginPath(); g.arc(hx, hy, w * (moving ? 0.55 : 0.42), 0, 7); g.fill(); g.shadowBlur = 0; }
+      for (let k = sp.length - 1; k >= 0; k--) { const q = sp[k]; q.t += dtr; if (q.t > q.l) { sp.splice(k, 1); continue; } q.x += q.vx * dtr; q.y += q.vy * dtr; q.vy += 60 * dtr;
+        const f = 1 - q.t / q.l; g.globalAlpha = f; g.fillStyle = f > 0.5 ? '#fff6d0' : '#ffc84a'; g.shadowColor = '#ffb52e'; g.shadowBlur = 6; g.beginPath(); g.arc(q.x, q.y, 1.2 + 2.6 * f, 0, 7); g.fill(); g.shadowBlur = 0; }
+      g.globalAlpha = 1;
       // the ball, and near the next tier its next ball rising over it from below, the edge rippling
       const ball = balls[T.id], nextBall = T.i < TIERS.length - 1 ? balls[TIERS[T.i + 1][0]] : null;
       const Bz = S * 0.66, bx = R - Bz / 2, by = R - Bz / 2, pop = z.up ? 1 + 0.12 * Math.sin(Math.PI * clamp01(z.burst * 2)) : 1;
@@ -135,7 +157,7 @@ const rise = {
       rise.raf = requestAnimationFrame(frame);
     };
     rise.raf = requestAnimationFrame(frame);
-    setTimeout(() => { if (rise.box === box) (gain ? SND.good : SND.bad)(); }, gain ? 1500 : 900);
+
   },
   // paper bits bursting from the ring (a division reached)
   bits(box, c) {

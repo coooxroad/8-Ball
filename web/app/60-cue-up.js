@@ -41,15 +41,17 @@ async function cueUpGo(q, cost) {
   paintHome();
 }
 /* the moment it is done (12-05 - owner: '강화 연출도 이참에 고치고'): a charge, the strike, then what it gave.
-   0-.9 s the cue slides in dim, trembling harder, the tip's light swelling, a breath rising (SND.rise); .9 s the strike -
-   a flash, a stop, the sparks, metal rung (SND.ring), a buzz, the slate shaken, '+n' slammed on; then the stat's number
+   0-.9 s the cue slides in dim, trembling harder, light running along the whole of it faster and faster, a breath rising
+   (SND.rise) - no one point lit (owner 12-05: '큐대 끝에 포인트 주는 게 별로'); .9 s the strike - the whole cue flashes,
+   a burst behind its middle, sparks out along it, metal rung (SND.ring), a buzz, the slate shaken, '+n' slammed on; then the stat's number
    rolling from the old to the new and the OVR after it, each bounced as it lands. A tap in the charge goes straight to
    the strike's end (quiet); a tap after it closes. */
 function cueForge(q, lv, [k, a, b], o0, o1) {
-  const sparks = el('div', { class: 'cf-sparks' }); for (let i = 0; i < 40; i++) { const s = el('i'), ang = Math.random() * Math.PI * 2, d = 60 + Math.random() * 280; s.style.cssText = `--x:${Math.cos(ang) * d}px;--y:${Math.sin(ang) * d}px;--r:${(ang * 180 / Math.PI + 90).toFixed(0)}deg;--d:${(Math.random() * 0.08).toFixed(2)}s;height:${8 + Math.random() * 16}px`; sparks.appendChild(s); }
+  const sparks = el('div', { class: 'cf-sparks' }); for (let i = 0; i < 40; i++) { const s = el('i'), ang = Math.random() * Math.PI * 2, d = 80 + Math.random() * 320; s.style.cssText = `--x:${Math.cos(ang) * d}px;--y:${Math.sin(ang) * d * 0.5}px;--r:${(ang * 180 / Math.PI + 90).toFixed(0)}deg;--d:${(Math.random() * 0.08).toFixed(2)}s;height:${8 + Math.random() * 16}px`; sparks.appendChild(s); }
   const sv = el('b', { text: a + '%' }), ov = el('b', { text: String(o0) });
   const box = el('div', { id: 'cueForge', class: 'charge', role: 'dialog', 'aria-label': `강화 +${lv}` }, [el('i', { class: 'cf-rays' }),
-    el('div', { class: 'cf-cue' }, [el('img', { src: `ui/cue-${q.id}.webp`, alt: '' }), el('i', { class: 'cf-tip' }, [el('i', { class: 'cf-glow' }), el('i', { class: 'cf-burst' }), sparks])]),
+    el('i', { class: 'cf-burst' }),
+    el('div', { class: 'cf-cue' }, [el('img', { src: `ui/cue-${q.id}.webp`, alt: '' }), el('i', { class: 'cf-shine', style: `--m:url(ui/cue-${q.id}.webp)` })]), el('div', { class: 'cf-core' }, sparks),
     el('i', { class: 'cf-flash' }), el('div', { class: 'cf-st', text: '+' + lv }), el('div', { class: 'cf-nm', text: q.name }),
     el('div', { class: 'cf-chg' }, [el('span', { class: 'cf-k', text: k }), el('s', { text: a + '%' }), el('i', { text: '→' }), sv, el('span', { class: 'cf-sep' }), el('span', { class: 'cf-k', text: 'OVR' }), ov]),
     lv === 3 || lv === 5 ? el('div', { class: 'cf-eng', text: lv === 5 ? '+5 — 은은한 빛이 깃들었어요' : '+3 각인이 새겨졌어요 — 상대 소개에도 보여요' }) : null, el('small', { class: 'cf-tap', text: '탭하면 닫혀요' })]);

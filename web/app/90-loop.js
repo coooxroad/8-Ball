@@ -14,7 +14,7 @@ function drain() {
     if (e.t === 'pocket') { scene.fall(game.P, e); if (!quiet) { SND.drop('lip', Math.hypot(e.vx, e.vy), panOf(e.x, e.y)); } }
     else if (e.t === 'off') scene.fly(game.P, e);
     else if (e.t === 'land') { if (!quiet) SND.ball(Math.min(1.2, e.v * 0.4), panOf(e.x, e.y)); }
-    else { if (!quiet) { if (e.t === 'ball') SND.ball(e.v, panOf(e.x, e.y)); else SND.rail(e.v, panOf(e.x, e.y)); } scene.hit(e); }
+    else { if (!quiet) { if (e.t === 'ball') SND.ball(e.v, panOf(e.x, e.y)); else { SND.rail(e.v, panOf(e.x, e.y)); if (prefs.feel !== false && st.screen === 'play') scene.railGlow(e, game.P, !!game.shape); } } scene.hit(e); }
   }
   s.length = 0;
 }
@@ -208,6 +208,7 @@ function frame(now) {
   const paused = framePaused(st.screen === 'home' && !deskTableShown());
   fr.animating = false; fr.alpha = 1; fr.pull = 0.03 + st.power * 0.2; fr.clip = null; fr.follow = null;
   if (!paused) playTick(dt);
+  if (!paused || feel.on) feel.tick(dt);   // (아슬아슬: the view drawn in a little - 41-feel.js)
   tableSync();
   const drew = drawFrame(dt);   // (after play: the screen may have changed under it)
   if (drew && review.on) review.copy();                    // (the game review shows the live table on its tray: 50-review.js)

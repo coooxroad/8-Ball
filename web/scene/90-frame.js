@@ -77,6 +77,7 @@
     if (trailTick(w, c, R, dt)) dirty = Math.max(dirty, 2);
     if (ringsTick(dt)) dirty = Math.max(dirty, 2);
     if (popsTick(dt)) dirty = Math.max(dirty, 2);
+    if (glowTick(dt)) dirty = Math.max(dirty, 2);
     discoTick(w, R);
     cue.visible = cueShadow.visible = v.showCue && c.on; guide.visible = v.showGuide && c.on; if (!cue.visible) { chalkCube.visible = false; for (const d of chalkDust) d.m.visible = false; pwStrip.visible = pwLabel.visible = false; }
     // the follow-through after a hit: the cue is drawn from where the ball was struck, carrying on past it (v.follow)
@@ -334,6 +335,6 @@
   return {
     set onFreeLook(f) { onFree = f; }, get eyeView() { return !!(orbit.cam && orbit.cam.eye); },
     setTable(P) { const was = cur, shown = tables.has(P) && tables.get(P).visible; setTable(P); setShape(shapeNow); if (cur !== was || !shown) warmDue = true; }, setWalls, setShape, grab(f) { grabWant = f; dirty = 3; }, setLight, get light() { return Object.assign({}, light); }, LIGHT0, setCloth(i) { if (i === clothI && clothAt === cur) return; setCloth(i); clothAt = cur; warmDue = true; }, setCue(i) { setCue(i); warmDue = true; }, setBalls(id) { setBalls(id); warmDue = true; }, setTrail(id) { setTrail(id); warmDue = true; }, ballPortrait, cuePortrait, ballShot, ballSurface, cueShot, get portraitSpan() { return portraitSpan; }, setBackdrop, setZone, setMarks, fly, setOrbit, setCam, setScale, get scale() { return dynScale; }, info: renderer.info, proj, orbitBy, zoomBy, get orbiting() { return orbit.on; }, setInsets, tableRect, tableOutline, setDeskLight, setQuality, resize, toTable, frame, fall,
-    fxSounds, hit, invalidate() { dirty = 3; }, clearFalls() { falls.length = 0; fallEvents.length = 0; dirty = 3; }, fallEvents, get ppm() { return ppm; }, get portrait() { return portrait; }, get falling() { return falls.length > 0; },
+    fxSounds, hit, railGlow, invalidate() { dirty = 3; }, clearFalls() { falls.length = 0; fallEvents.length = 0; dirty = 3; }, fallEvents, get ppm() { return ppm; }, get portrait() { return portrait; }, get falling() { return falls.length > 0; },
     get pixelRatio() { return renderer.getPixelRatio(); }, get softwareRendering() { return softwareGL; }, get rendererName() { return rendererName; }, prof: sProf,
   };

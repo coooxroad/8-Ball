@@ -12,12 +12,13 @@ const H = E.createHighlights();
    What is waiting is held in memory only: a lobby that restarts loses at most a few seconds of waiting. */
 
 /* How long a player waits before a stand-in sits down, drawn for each player as they start waiting - always the same wait
-   would give it away (owner's numbers): 30% of the time 10-20 s, 50% 20-30 s, 20% 30-60 s, evenly within each. */
+   would give it away (owner's numbers, 12-05: '30초 이내, 대부분 20초 안에'): 80% of the time 6-20 s, 20% 20-30 s, evenly
+   within each. An account in debug mode: none - the game at once (owner 12-05: '디버그 모드면 바로 시작'). */
 export function standInDelay(rnd) {
   const u = rnd(), v = rnd();
-  return Math.round(u < 0.3 ? 10000 + v * 10000 : u < 0.8 ? 20000 + v * 10000 : 30000 + v * 30000);
+  return Math.round(u < 0.8 ? 6000 + v * 14000 : 20000 + v * 10000);
 }
-export const STAND_IN_AFTER = 60000;                  // ms of waiting after which a stand-in is always there (the longest standInDelay)
+export const STAND_IN_AFTER = 30000;                  // ms of waiting after which a stand-in is always there (the longest standInDelay)
 /* a waiting player not heard from for this long has left (and starts again from nothing). The app asks every two seconds;
    one slow answer, or a moment away from the app, must not set a long wait back to the start (it was 8 s). */
 const GONE = 15000;
@@ -25,7 +26,7 @@ const GONE = 15000;
 const EMOTES = new Set(['grin', 'joy', 'wow', 'cool', 'think', 'sad', 'angry', 'love', 'sweat', 'wink', 'sleepy', 'thumbs', 'fire', 'poop', 'party', 'skull', 'heart',
   'grin2', 'grin3', 'joy2', 'wow3', 'cool2', 'think2', 'sad2', 'sad3', 'angry3', 'love2', 'sweat2', 'sweat3', 'wink2', 'sleepy2', 'thumbs2', 'fire2', 'fire3', 'poop2', 'party2', 'party3', 'skull2', 'heart2', 'heart3']);   // (the second and third of a mood, 11-17)
 const arcAny = ids => ids[Math.floor(Math.random() * ids.length)];   // (증강 당구: a card nobody gave - RoomCore.arcClose)
-const range = waited => Math.min(240, 16 + 8 * waited / 1000);   // rating apart that is close enough, after waiting so long (ms)
+const range = waited => Math.min(240, 16 + 12 * waited / 1000);   // (12-05: wider sooner, the waits being shorter)   // rating apart that is close enough, after waiting so long (ms)
 const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 // The packed AI uses the same rating displayed by the lobby and used for settlement.
@@ -76,7 +77,7 @@ export class LobbyCore {
     if (had) this.made.delete(p.acct);
     for (const [k, w] of this.wait) if (t - w.seen > GONE) this.wait.delete(k);
     let me = this.wait.get(p.acct);
-    if (!me || (p.seek != null && me.seek != null && me.seek !== p.seek)) this.wait.set(p.acct, me = { acct: p.acct, dama: p.dama, rd: p.rd, name: p.name, icon: p.icon, gear: p.gear || null, since: t, standInAt: this.delayOf() });
+    if (!me || (p.seek != null && me.seek != null && me.seek !== p.seek)) this.wait.set(p.acct, me = { acct: p.acct, dama: p.dama, rd: p.rd, name: p.name, icon: p.icon, gear: p.gear || null, since: t, standInAt: p.debug ? 0 : this.delayOf() });
     me.seen = t; me.name = p.name; me.icon = p.icon; me.gear = p.gear || null; me.seek = p.seek; me.si = p.si === 1;
     // the closest of those close enough (by either one's wait)
     let best = null, bd = Infinity;
