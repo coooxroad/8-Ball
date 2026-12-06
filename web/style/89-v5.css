@@ -243,11 +243,48 @@
 #rCase .go{padding:9px 14px;border:0;border-radius:10px;font:800 15px var(--ui-font);color:#2a1a00;background:linear-gradient(180deg,#ffe08a,#ffb52e);box-shadow:0 0 18px rgba(255,181,46,.5);cursor:pointer;animation:cbGo 1.2s ease-in-out infinite}
 @keyframes cbGo{50%{box-shadow:0 0 30px rgba(255,181,46,.85)}}
 #rCase.pop{animation:qPop .6s cubic-bezier(.2,1.5,.4,1)}
-#cueFxBox.case .tap{opacity:1;font:700 16px var(--ui-font);color:rgba(255,255,255,.8);bottom:max(28px,env(safe-area-inset-bottom))}
-#cueFxBox .cx-card{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(230px,52vw);aspect-ratio:250/370;display:grid;grid-template-rows:1fr auto auto;justify-items:center;gap:4px;padding:16px 12px 14px;box-sizing:border-box;border-radius:18px;
-  border:6px solid var(--rc);background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 40%,#10141d),#0c0f17);box-shadow:0 0 40px color-mix(in srgb,var(--rc) 70%,transparent),0 20px 40px rgba(0,0,0,.6);pointer-events:none}
-#cueFxBox .cx-card .pic{width:100%;height:100%;display:grid;place-items:center;overflow:hidden}
-#cueFxBox .cx-card .pic>*{max-width:100%;max-height:100%}
-#cueFxBox .cx-card b{font:800 19px var(--ui-font);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.6)}#cueFxBox .cx-card small{font:600 12px var(--ui-font);color:rgba(255,255,255,.7)}
 .odds{display:grid;gap:6px}
-#cueFxBox .cx-card .pic img.cue{width:150%;max-width:none;rotate:-72deg;filter:drop-shadow(0 8px 10px rgba(0,0,0,.6))}
+/* ---- 3D moments (12-06, 64-fx3d.js): the stage, the set title, the rarity ladder, what was in it */
+#fx3d{position:fixed;inset:0;z-index:600;background:radial-gradient(ellipse 80% 70% at 50% 45%,#0e1014,#020305);touch-action:none;cursor:pointer;animation:qs-in .2s ease-out}
+#fx3d.out{opacity:0;transition:opacity .3s}
+#fx3d canvas{position:absolute;inset:0;width:100%;height:100%}
+#fx3d .ui{position:absolute;inset:0;pointer-events:none}
+#fx3d .fx-hint{position:absolute;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));text-align:center;font:600 15px var(--ui-font);letter-spacing:.04em;color:rgba(255,255,255,.72);animation:fxHint 1.6s ease-in-out infinite}
+@keyframes fxHint{50%{opacity:.4}}
+/* the set title: no glow, no plate - a heavy slanted word with a hard two-step extrusion of its own colour, its English
+   small and spaced above, a rule drawn under; wiped in from the left */
+.fx-title{display:inline-grid;justify-items:start;gap:2px;--d:color-mix(in srgb,var(--rc) 45%,#000);--dd:color-mix(in srgb,var(--rc) 25%,#000)}
+.fx-title small{font:600 13px 'Outfit',var(--ui-font);letter-spacing:.42em;color:rgba(255,255,255,.78);padding-left:.1em;animation:fxWipe .32s .05s cubic-bezier(.2,.8,.2,1) both}
+.fx-title b{font:800 clamp(44px,9vmin,76px)/1 'Gothic A1',var(--ui-font);letter-spacing:-.03em;color:var(--rc);transform:skewX(-9deg);
+  text-shadow:2px 2px 0 var(--d),4px 4px 0 var(--d),6px 6px 0 var(--dd),7px 8px 14px rgba(0,0,0,.55);-webkit-text-stroke:1px rgba(255,255,255,.28);animation:fxWipe .38s cubic-bezier(.2,.9,.25,1.1) both}
+.fx-title .rule{display:block;width:100%;height:3px;margin-top:6px;background:linear-gradient(90deg,var(--rc) 0 70%,transparent);transform-origin:left;animation:fxRule .5s .18s cubic-bezier(.2,.8,.2,1) both}
+.fx-title .sub{font:600 14px var(--ui-font);color:rgba(255,255,255,.7);margin-top:4px;animation:fxWipe .3s .3s ease-out both}
+.fx-title.sec b{color:#fff;--d:#555;--dd:#222}
+@keyframes fxWipe{from{clip-path:inset(0 100% 0 0);translate:-14px 0}to{clip-path:inset(0 -20% 0 0);translate:0 0}}
+@keyframes fxRule{from{transform:scaleX(0)}}
+/* the ladder at the side: the rungs lit as the ball climbs */
+#fx3d .fx-ladder{position:absolute;right:max(22px,env(safe-area-inset-right));top:50%;translate:0 -50%;display:grid;gap:6px;direction:rtl}
+#fx3d .fx-ladder i{direction:ltr;font:700 13px var(--ui-font);font-style:normal;padding:6px 14px 6px 12px;border-radius:4px;color:rgba(255,255,255,.35);background:rgba(255,255,255,.05);box-shadow:inset 3px 0 0 rgba(255,255,255,.12);transition:color .2s,background .2s,box-shadow .2s,transform .2s;display:flex;flex-direction:column-reverse}
+#fx3d .fx-ladder{display:flex;flex-direction:column-reverse}
+#fx3d .fx-ladder i.on{color:#fff;background:color-mix(in srgb,var(--rc) 30%,transparent);box-shadow:inset 3px 0 0 var(--rc)}
+#fx3d .fx-ladder i.now{transform:translateX(-8px);background:var(--rc);color:#120b02}
+/* what was in it */
+#fx3d .fx-reveal{position:absolute;left:max(7vw,24px);bottom:max(9vh,60px);display:grid;justify-items:start;gap:16px}
+#fx3d .fx-item{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:14px;align-items:center;padding:12px 18px 12px 12px;border-radius:12px;background:rgba(10,12,16,.82);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 4px 0 0 var(--rc);animation:fxWipe .35s .25s cubic-bezier(.2,.8,.2,1) both}
+#fx3d .fx-item .pic{grid-row:span 2;width:84px;height:84px;display:grid;place-items:center;overflow:hidden;border-radius:8px;background:color-mix(in srgb,var(--rc) 22%,#0c0f17)}
+#fx3d .fx-item .pic>*{max-width:100%;max-height:100%}#fx3d .fx-item .pic img.cue{width:150%;max-width:none;rotate:-60deg}
+#fx3d .fx-item b{font:800 20px var(--ui-font);color:#fff}#fx3d .fx-item small{font:600 13px var(--ui-font);color:rgba(255,255,255,.6)}
+#fx3d .fx-amt{display:flex;align-items:center;gap:10px;animation:fxWipe .35s .25s cubic-bezier(.2,.8,.2,1) both}
+#fx3d .fx-amt img{width:44px;height:44px}#fx3d .fx-amt b{font:700 44px 'Outfit',var(--ui-font);color:#fff;letter-spacing:-.01em}
+#fx3d .fx-amt.coin b{color:#ffd56a}#fx3d .fx-amt.dia b{color:#bfe6ff}
+#fx3d .fx-scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.78),rgba(0,0,0,.45) 38%,transparent 62%),linear-gradient(0deg,rgba(0,0,0,.6),transparent 40%);animation:qs-in .5s both}
+#fx3d .fx-reveal.brk{left:max(7vw,24px);bottom:auto;top:50%;translate:0 -50%}
+@media (max-aspect-ratio:21/20){#fx3d .fx-reveal.brk{top:auto;translate:none;bottom:max(7vh,48px)}}
+#fx3d .fx-ovr{display:flex;align-items:baseline;gap:10px;font-family:'Outfit',var(--ui-font);animation:fxWipe .35s .3s cubic-bezier(.2,.8,.2,1) both}
+#fx3d .fx-ovr small{font-weight:600;font-size:14px;letter-spacing:.2em;color:rgba(255,255,255,.6)}
+#fx3d .fx-ovr s{text-decoration:none;font-weight:600;font-size:22px;color:rgba(255,255,255,.45)}#fx3d .fx-ovr i{font-style:normal;color:rgba(255,255,255,.45)}
+#fx3d .fx-ovr b{font-weight:700;font-size:40px;color:#fff;transition:transform .15s}#fx3d .fx-ovr.pop b{animation:fxPop .3s}
+@keyframes fxPop{40%{transform:scale(1.18)}}
+#fx3d .fx-note{margin:0;font:600 14px var(--ui-font);color:rgba(255,255,255,.62);animation:fxWipe .3s .6s ease-out both}
+#cueFxBox .fx-title.forge{position:absolute;left:50%;top:calc(41% - min(230px,26vh));translate:-50% 0;justify-items:center;pointer-events:none}
+#cueFxBox .fx-title.forge b{font-size:clamp(64px,13vmin,112px);font-family:'Outfit',var(--ui-font);font-weight:800}

@@ -3,11 +3,8 @@
    end and draw that instead.
      강화 (cueForge): gold motes pulled in from every side into the cue, the view drawn in, the cue white-hot; a stop;
        then it bursts - flash, two rings, streaking sparks, flat diamonds, the colours split a moment, the screen kicked -
-       '+n' slammed on, the stat and the OVR rolling up under it.
-     돌파 (cueBreakFx): the card in its old frame, cracks running across it with the new colour's light through them, the
-       view drawn in; a stop; it blows out toward you in pieces, a white-out washing into the new colour, rings, sparks;
-       the new card spun in from deep and set down - the new rarity's name slammed on, 'old → new' and the OVR under it.
-       시크릿: the new card black and white.
+       '+n' set on (fx3d.title), the stat and the OVR rolling up under it.
+     (돌파: in 3D since 12-06's second look - 64-fx3d.js fx3d.breakthrough.)
    A tap: straight to where it settles (no flash, no sound); again (or after a while): gone. */
 const cueFx = {
   // the drawing kit, over a 2D context g in design units (the mock's 1280 x 800 frame, scaled to fit)
@@ -57,30 +54,21 @@ const cueFx = {
     };
     const kick = (t, hits) => { let x = 0, y = 0; for (const [t0, s] of hits) { const d = t - t0; if (d < 0 || d > 0.45) continue; const e = s * Math.exp(-d * 11); x += Math.sin(d * 70) * e; y += Math.cos(d * 55) * e * 0.7; } return [x, y]; };
     const count = (t, t0, dur, a, b) => Math.round(lerp(a, b, eo(seg(t, t0, t0 + dur), 3)));
-    // a big word slammed on: from huge to its size with an overshoot, glowing
-    const stamp = (t, t0, s, x, y, size, col, o = {}) => {
-      if (t < t0) return; const k = seg(t, t0, t0 + 0.28), sc = k < 1 ? lerp(3.2, 1, back(k)) : 1;
-      g.save(); g.translate(x, y); g.rotate(o.rot || 0); g.scale(sc, sc); g.globalAlpha = cl(k * 3);
-      if (o.plate) { g.font = `900 ${size}px ${font}`; const w = g.measureText(s).width + size * 0.9, h = size * 1.3; rr(-w / 2, -h / 2, w, h, 16); g.fillStyle = 'rgba(30,18,4,.75)'; g.fill(); g.lineWidth = 6; g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = 30; g.stroke(); g.shadowBlur = 0; }
-      const q = g.createLinearGradient(0, -size / 2, 0, size / 2); q.addColorStop(0, '#ffffff'); q.addColorStop(0.5, mix(col, '#ffffff', 0.5)); q.addColorStop(1, col);
-      text(s, 0, 0, size, q, { stroke: size * 0.12, sc: 'rgba(20,10,0,.85)', glow: col, gb: 30 });
-      g.restore();
-    };
     // the panel under it: the stat (or the rarity) and the OVR, rolling up
     const panel = (t, t0, x, y, o) => {
       const k = eo(seg(t, t0, t0 + 0.3)); if (k <= 0) return; g.save(); g.globalAlpha = k; g.translate(x, y + (1 - k) * 24);
       rr(-260, -38, 520, 76, 16); g.fillStyle = 'rgba(0,0,0,.62)'; g.fill(); g.strokeStyle = hex(o.col, 0.7); g.lineWidth = 2; g.stroke();
       if (o.stat) { text(o.stat[0], -195, 0, 18, 'rgba(255,255,255,.8)', { w: 700 }); text(o.stat[1] + '%', -118, 0, 20, 'rgba(255,255,255,.45)', { w: 700 }); text('→', -72, 0, 18, 'rgba(255,255,255,.5)');
-        const pop = t > t0 + 0.7 ? 1 - seg(t, t0 + 0.7, t0 + 0.95) : 0; text(count(t, t0 + 0.2, 0.5, o.stat[1], o.stat[2]) + '%', -10, 0, 30 + 10 * pop, '#ffd56a', { glow: '#ffb52e', gb: 14 }); }
+        const pop = t > t0 + 0.7 ? 1 - seg(t, t0 + 0.7, t0 + 0.95) : 0; text(count(t, t0 + 0.2, 0.5, o.stat[1], o.stat[2]) + '%', -10, 0, 30 + 10 * pop, '#ffd56a'); }
       if (o.rar) { const [a, ca, b, cb] = o.rar; const pill = (s, px, c, big) => { g.font = `900 ${big ? 18 : 15}px ${font}`; const w = g.measureText(s).width + 22, h = big ? 30 : 24; rr(px - w / 2, -h / 2, w, h, h / 2); g.fillStyle = c; if (big) { g.shadowColor = c; g.shadowBlur = 16; } g.fill(); g.shadowBlur = 0; text(s, px, 1, big ? 18 : 15, '#160d03', { w: 900 }); };
         pill(a, -170, ca, false); text('→', -112, 0, 18, 'rgba(255,255,255,.5)'); pill(b, -50, cb, true); }
       const ox = 20, ta = t0 + (o.stat ? 0.5 : 0.25), pop2 = t > ta + 0.45 ? 1 - seg(t, ta + 0.45, ta + 0.7) : 0;
       text('OVR', ox + 52, 0, 16, 'rgba(255,255,255,.75)', { w: 700 }); text(String(o.ovr[0]), ox + 100, 0, 20, 'rgba(255,255,255,.45)', { w: 700 }); text('→', ox + 138, 0, 18, 'rgba(255,255,255,.5)');
-      text(String(count(t, ta, 0.45, o.ovr[0], o.ovr[1])), ox + 188, 0, 32 + 14 * pop2, pop2 > 0 ? '#fff' : '#7fe39a', { glow: '#7fe39a', gb: 12 });
+      text(String(count(t, ta, 0.45, o.ovr[0], o.ovr[1])), ox + 188, 0, 32 + 14 * pop2, pop2 > 0 ? '#fff' : '#7fe39a');
       g.restore();
     };
     const words = (t, t0, s, y) => { const k = eo(seg(t, t0, t0 + 0.3)); if (k > 0) { g.save(); g.globalAlpha = k; text(s, W / 2, y + (1 - k) * 10, 17, 'rgba(255,255,255,.82)', { w: 600 }); g.restore(); } };
-    return { cl, lerp, eo, ei, back, seg, rng, hex, mix, glow, rr, text, sparks, diamonds, ring, kick, count, stamp, panel, words };
+    return { cl, lerp, eo, ei, back, seg, rng, hex, mix, glow, rr, text, sparks, diamonds, ring, kick, count, panel, words };
   },
   // the colour a rarity is shown in (its --rc), read off a throwaway element
   colour(r) { const e = el('i', { class: rcls(r), style: 'position:absolute;visibility:hidden' }); document.body.appendChild(e); const c = getComputedStyle(e).getPropertyValue('--rc').trim() || '#ffb52e'; e.remove(); return c; },
@@ -115,10 +103,10 @@ const cueFx = {
 function cueForge(q, lv, chg, o0, o1) {
   const [k, a, b] = chg || ['', 0, 0], img = new Image(); img.src = `ui/cue-${q.id}.webp`;
   const font = getComputedStyle(document.body).fontFamily, GOLD = '#ffb52e', hit = 0.8;
-  let K = null;
+  let K = null, titled = false;
   cueFx.play((g, t, W, H, quiet) => {
     if (!K || K.W !== W || K.H !== H) K = Object.assign(cueFx.kit(g, W, H, font), { W, H });
-    const { eo, ei, seg, rng, glow, sparks, diamonds, ring, kick, stamp, panel, words, lerp, back } = K, cx = W / 2, cy = H * 0.41;
+    const { eo, ei, seg, rng, glow, sparks, diamonds, ring, kick, panel, words, lerp, back } = K, cx = W / 2, cy = H * 0.41;
     g.fillStyle = `rgba(4,5,10,${lerp(0.5, 0.88, eo(seg(t, 0, 0.2)))})`; g.fillRect(0, 0, W, H);
     const z = t < hit ? 1 + 0.07 * ei(seg(t, 0.08, hit), 2) : 1 + 0.07 * (1 - eo(seg(t, hit, hit + 0.45)));
     const [kx, ky] = quiet ? [0, 0] : kick(t, [[hit, 26], [hit + 1.05, 6]]);
@@ -150,76 +138,10 @@ function cueForge(q, lv, chg, o0, o1) {
     diamonds(t, hit + 0.02, cx, cy, 40, 5, ['#ffd56a', '#fff3c8', GOLD]);
     g.restore();
     if (!quiet && t > hit && t < hit + 0.13) { g.fillStyle = `rgba(255,255,255,${0.7 * (1 - (t - hit) / 0.13) ** 2})`; g.fillRect(0, 0, W, H); }
-    stamp(t, hit + 0.05, '+' + lv, cx, cy - 150, 120, GOLD, { rot: -0.08 });
+    // '+n': the set title (64-fx3d.js), not a glowing word
+    if (t > hit + 0.05 && !titled) { titled = true; const b = document.getElementById('cueFxBox'); if (b) fx3d.title(b, 3, { en: 'UPGRADE', ko: '+' + lv, cls: 'forge' }); }
     panel(t, hit + 0.35, cx, cy + 230, { col: GOLD, stat: [k, a, b], ovr: [o0, o1] });
     if (lv === 3 || lv === 5) words(t, hit + 0.95, lv === 5 ? '+5 — 은은한 빛이 깃들었어요' : '+3 각인이 새겨졌어요 — 상대 소개에도 보여요', cy + 310);
     void back;
   }, hit + 1.4, hit + 3.4, { label: `강화 +${lv}`, at: [[0.02, () => SND.rise(hit)], [0.3, () => SND.count(0.2)], [0.5, () => SND.count(0.6)], [0.65, () => SND.count(1)], [hit, () => { SND.blast(); buzz(55, 255); }], [hit + 0.05, () => SND.thud()], [hit + 0.4, () => SND.line(2)]] });
-}
-
-// 돌파: '산산조각' (owner 12-06)
-function cueBreakFx(q, from, to, o0, o1) {
-  const img = new Image(); img.src = `ui/cue-${q.id}.webp`;
-  const font = getComputedStyle(document.body).fontFamily, sec = to >= 6, cf = cueFx.colour(from), ct = sec ? '#ffffff' : cueFx.colour(to), hit = 1.0;
-  let K = null, cracks = null;
-  // the card, drawn: its frame colour, its back (spinning), a light sweeping across, white over it (lit)
-  const card = (g, x, y, o) => {
-    const { rr, glow, text, mix, hex } = K, sc = o.s || 1, w = 250 * sc, h = 370 * sc, col = o.col;
-    g.save(); g.translate(x, y); g.scale(o.sx == null ? 1 : o.sx, 1); g.globalAlpha = o.a == null ? 1 : o.a;
-    g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 30; g.shadowOffsetY = 18; rr(-w / 2, -h / 2, w, h, 18 * sc); g.fillStyle = '#10141d'; g.fill(); g.shadowColor = 'transparent';
-    rr(-w / 2, -h / 2, w, h, 18 * sc); g.save(); g.clip();
-    if (o.back) { const q2 = g.createLinearGradient(0, -h / 2, 0, h / 2); q2.addColorStop(0, '#1c2233'); q2.addColorStop(1, '#0b0e16'); g.fillStyle = q2; g.fillRect(-w / 2, -h / 2, w, h); text('CUE', 0, 0, 54 * sc, hex(col, 0.9), { glow: col }); }
-    else {
-      const black = o.sec, q2 = g.createLinearGradient(0, -h / 2, 0, h / 2); q2.addColorStop(0, black ? '#202020' : mix(col, '#10141d', 0.45)); q2.addColorStop(1, black ? '#000' : '#0c0f17'); g.fillStyle = q2; g.fillRect(-w / 2, -h / 2, w, h);
-      glow(0, -h * 0.15, w * 0.9, col, black ? 0.25 : 0.45);
-      if (img.complete && img.naturalWidth) { g.save(); g.rotate(-1.25); if (black) g.filter = 'grayscale(1) contrast(1.2)'; const L = h * 1.05, ch = L * img.naturalHeight / img.naturalWidth; g.drawImage(img, -L / 2, -ch / 2 - 4, L, ch); g.filter = 'none'; g.restore(); }
-      text(q.name, 0, h / 2 - 34 * sc, 22 * sc, '#fff', { stroke: 5 });
-      if (o.tag) { g.font = `900 ${14 * sc}px ${font}`; const tw = g.measureText(o.tag).width + 24 * sc, th = 24 * sc; rr(-tw / 2, -h / 2 + 10 * sc, tw, th, th / 2); g.fillStyle = col; g.fill(); text(o.tag, 0, -h / 2 + 23 * sc, 14 * sc, '#140b02', { w: 900 }); }
-    }
-    if (o.sweep > 0 && o.sweep < 1) { const sx2 = K.lerp(-w * 1.2, w * 1.2, o.sweep), q3 = g.createLinearGradient(sx2 - 70, 0, sx2 + 70, 0); q3.addColorStop(0, 'rgba(255,255,255,0)'); q3.addColorStop(0.5, 'rgba(255,255,255,.55)'); q3.addColorStop(1, 'rgba(255,255,255,0)'); g.save(); g.rotate(0.35); g.fillStyle = q3; g.fillRect(-w * 1.5, -h, w * 3, h * 2); g.restore(); }
-    if (o.lit) { g.fillStyle = `rgba(255,255,255,${o.lit})`; g.fillRect(-w / 2, -h / 2, w, h); }
-    g.restore();
-    rr(-w / 2, -h / 2, w, h, 18 * sc); g.lineWidth = 7 * sc; g.strokeStyle = col; g.stroke();
-    if (o.edge) { g.save(); g.globalCompositeOperation = 'lighter'; g.shadowColor = col; g.shadowBlur = 30 * o.edge; g.strokeStyle = hex(col, o.edge); g.lineWidth = 4; g.stroke(); g.restore(); }
-    g.restore();
-  };
-  cueFx.play((g, t, W, H, quiet) => {
-    if (!K || K.W !== W || K.H !== H) K = Object.assign(cueFx.kit(g, W, H, font), { W, H });
-    const { eo, ei, seg, rng, glow, sparks, diamonds, ring, kick, stamp, panel, back, mix, lerp } = K, cx = W / 2, cy = H * 0.44;
-    g.fillStyle = `rgba(4,5,10,${lerp(0.5, 0.9, eo(seg(t, 0, 0.2)))})`; g.fillRect(0, 0, W, H);
-    if (!cracks) { const R = rng(21); cracks = []; for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28 + R() * 0.5; let x = 0, y = -20 + (R() - 0.5) * 40; const p = [[x, y]]; for (let j = 0; j < 6; j++) { const b = a + (R() - 0.5) * 0.9, l = 20 + R() * 30; x += Math.cos(b) * l; y += Math.sin(b) * l; p.push([x, y]); } cracks.push([p, 0.22 + Math.floor(k / 3) * 0.22 + (k % 3) * 0.03]); } }
-    const z = t < hit ? 1 + 0.08 * ei(seg(t, 0.15, hit), 2) : 1, [kx, ky] = quiet ? [0, 0] : kick(t, [[hit, 32], [hit + 0.9, 12]]);
-    g.save(); g.translate(cx + kx, cy + ky); g.scale(z, z); g.translate(-cx, -cy);
-    if (t < hit) {
-      const sh = ei(seg(t, 0.15, hit), 2) * 6, ox = Math.sin(t * 80) * sh, oy = Math.cos(t * 67) * sh;
-      glow(cx, cy, 300, ct, 0.6 * ei(seg(t, 0.25, hit), 1.5));
-      card(g, cx + ox, cy + oy, { col: cf, tag: rarName(from), lit: t > hit - 0.07 ? 0.5 : 0, a: eo(seg(t, 0, 0.2)) });
-      g.save(); g.translate(cx + ox, cy + oy); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round';
-      for (const [p, t0] of cracks) { const k = seg(t, t0, t0 + 0.14); if (k <= 0) continue; const n = Math.max(1, Math.floor(k * (p.length - 1)));
-        g.shadowColor = ct; g.shadowBlur = 18; g.strokeStyle = '#fffbe8'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(p[0][0], p[0][1]); for (let i = 1; i <= n; i++) g.lineTo(p[i][0], p[i][1]); g.stroke();
-        if (k >= 1) { const e = p[p.length - 1]; glow(e[0], e[1], 30, ct, 0.6); } }
-      g.restore();
-    } else {
-      // the pieces flung toward you
-      const k = seg(t, hit, hit + 0.7), R3 = rng(99);
-      if (k < 1) for (let i = 0; i < 26; i++) { const a = R3() * 6.28, d = 200 + R3() * 600, sz = 30 + R3() * 50, sp = (R3() - 0.5) * 12, sc = 1 + 2.2 * ei(k, 1.5);
-        g.save(); g.translate(cx + Math.cos(a) * d * eo(k, 2), cy + Math.sin(a) * d * eo(k, 2)); g.rotate(sp * k); g.scale(sc, sc); g.globalAlpha = 1 - k; g.fillStyle = i % 3 ? mix(cf, '#10141d', 0.3) : cf; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
-          g.beginPath(); g.moveTo(-sz / 2, -sz * 0.3); g.lineTo(sz * 0.4, -sz / 2); g.lineTo(sz / 2, sz * 0.4); g.lineTo(-sz * 0.2, sz / 2); g.closePath(); g.fill(); g.stroke(); g.restore(); }
-      glow(cx, cy, 800 * eo(seg(t, hit, hit + 0.3)), ct, 0.75 * (1 - seg(t, hit, hit + 0.8)));
-      // the new card spun in from deep
-      const s0 = hit + 0.3, k2 = seg(t, s0, s0 + 0.6);
-      if (t > s0) { const sc = k2 < 1 ? lerp(0.15, 1, back(k2)) : 1, ang = (1 - eo(k2, 3)) * Math.PI * 5, sx = Math.cos(ang);
-        sparks(t, s0 + 0.6, cx, cy, 60, 3, { sp: 900, life: 0.6, col: ct });
-        card(g, cx, cy, { col: ct, sec, tag: rarName(to), s: sc, sx: Math.abs(sx) * sc / sc, back: sx < 0, edge: k2 >= 1 ? 1 - seg(t, s0 + 0.6, s0 + 1.6) : 0.8, sweep: seg(t, s0 + 0.65, s0 + 1.1), lit: k2 < 1 ? 0.35 * (1 - k2) : 0 }); }
-      ring(t, hit, cx, cy, '#ffffff', { r1: 1000, dur: 0.6, w0: 60 }); ring(t, hit + 0.08, cx, cy, ct, { r1: 800, dur: 0.6, w0: 34 });
-      sparks(t, hit, cx, cy, 140, 61, { sp: 1700, life: 0.9, col: ct, w: 4 });
-      diamonds(t, hit + 0.9, cx, cy, 50, 17, [ct, '#fff3c8', '#ffffff']);
-    }
-    g.restore();
-    if (!quiet && t > hit && t < hit + 0.16) { g.fillStyle = `rgba(255,255,255,${0.75 * (1 - (t - hit) / 0.16) ** 2})`; g.fillRect(0, 0, W, H); }
-    if (!quiet && t > hit + 0.04 && t < hit + 0.45) { g.fillStyle = K.hex(ct, 0.4 * (1 - (t - hit - 0.04) / 0.41) ** 2); g.fillRect(0, 0, W, H); }
-    stamp(t, hit + 0.9, rarName(to), cx, cy - 250, 84, ct, { plate: true });
-    panel(t, hit + 1.1, cx, cy + 260, { col: ct, rar: [rarName(from), cf, rarName(to), ct], ovr: [o0, o1] });
-    K.words(t, hit + 1.5, sec ? '시크릿 — 이 큐의 강화는 여기까지' : `${rarName(to)} 등급이 되었어요 — 이 큐의 강화는 여기까지`, cy + 330);
-  }, hit + 1.7, hit + 4.2, { label: '돌파', at: [[0.02, () => SND.rise(hit)], ...[0.22, 0.44, 0.66].map((at, k) => [at, () => { SND.crack(k); buzz(8 + k * 6, 80 + k * 50); }]), [hit, () => { SND.shatter(); buzz(60, 255); }], [hit + 0.9, () => { SND.reveal(); buzz(30, 200); }], [hit + 0.95, () => SND.thud()]] });
 }

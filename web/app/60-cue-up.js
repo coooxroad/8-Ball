@@ -61,6 +61,6 @@ async function cueBreakGo(q, cost) {
   const ovr0 = cueOVR(q), r = await net.breakthrough(q.id);
   if (!r.ok) return toast(r.why === 'not enough' ? '보석 부족' : r.why, 'foul', 1800);
   const r0 = q.rarity || 0;
-  cueBreakFx(q, r0, r0 + 1, ovr0, cueOVR(q));
+  fx3d.breakthrough(q, r0, r0 + 1, ovr0, cueOVR(q));
   paintHome();
 }
