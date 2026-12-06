@@ -70,7 +70,16 @@ const ECONOMY = {
   /* (bonus-sim 12-05, people of one rating, 500..2000, the four games: a won game had - strike 7% · shutout 9% · dom 13% ·
      comeback 22% · run 22% · clutch 16% · flash1 33% · flash2 26% · flash3 4%; a lost one unlucky 8% · close 13%. These
      make a won game +18% and a lost one about +2.5% of a won game's pay: the jackpot's +20.7%.) */
-  BONUS: { strike: 50, shutout: 20, dom: 10, comeback: 15, run: 10, clutch: 5, flash1: 5, flash2: 10, flash3: 20, unlucky: 50, close: 30 }, BONUS_CAP: 100,
+  BONUS: { strike: 50, shutout: 20, dom: 10, comeback: 15, run: 10, clutch: 5, flash1: 5, flash2: 10, flash3: 20, unlucky: 50, close: 30, revenge: 15 }, BONUS_CAP: 100,
+  // (재대결 - owner 12-06: a ranked game may be played again with the same player, both asking, at most REMATCH_MAX more in a
+  // row - a pair cannot farm each other; the one who lost and then wins gets 'revenge' (복수 성공))
+  REMATCH_MAX: 2,
+  /* 케이스 (경제 v5 G, owner 12-06): one at the day's 1st, 3rd and 6th win (ranked; a game against the computer counts only as
+     the day's first), its rarity rolled as it is given (CASE_ODDS, % by rarity index 1 희귀 .. 5 궁극), at least 전설 (3) by
+     the CASE_PITY-th without one; opened when the player likes - then what is in it: an item of that rarity not yet owned
+     (CASE_LOOT[r].item %), else its coins / diamonds. Never sold (owner: '돈으로만 열리는 확률 상자' is out). */
+  CASE_AT: [1, 3, 6], CASE_ODDS: [[1, 60], [2, 27], [3, 9], [4, 3.5], [5, 0.5]], CASE_PITY: 20,
+  CASE_LOOT: { 1: { coin: 75, item: 6 }, 2: { coin: 210, item: 10 }, 3: { coin: 540, dia: 3, item: 15 }, 4: { dia: 20, item: 20 }, 5: { dia: 60, item: 100 } },
   // a game with an invited friend: the ranked sum × INVITE (no streak, no jackpot); one device two players: FRIEND_GAME a game;
   // the computer: CPU_WIN by the bot's tier when won, CPU_LOSS when lost - each at most its DAILY a day
   INVITE: 0.25, FRIEND_GAME: 50, CPU_WIN: [50, 64, 78, 92, 106, 120], CPU_LOSS: 15,
@@ -159,7 +168,7 @@ function shotKinds(g, sh, ev, r) {
   return o;
 }
 /* 경기 보너스's names, as the result shows them (50-rise.js) */
-const BONUS_NAMES = { strike: '스트라이크', shutout: '셧아웃', dom: '압도', comeback: '역전승', run: '하이런', clutch: '클러치', flash1: '나이스 샷', flash2: '쇼타임', flash3: '아티스트', unlucky: '불운 위로금', close: '석패' };
+const BONUS_NAMES = { strike: '스트라이크', shutout: '셧아웃', dom: '압도', comeback: '역전승', run: '하이런', clutch: '클러치', flash1: '나이스 샷', flash2: '쇼타임', flash3: '아티스트', unlucky: '불운 위로금', close: '석패', revenge: '복수 성공' };
 /* The story of a game, kept shot by shot (server/src/check.js Replay, and web/tools/bonus-sim.js): each seat's shots, its
    runs (points in one visit to the table), its 화려한 샷 (a point or pot off three cushions or more, a bank, a combination,
    a long one, or the cue raised - and not made by a kiss before it was decided: physics ev.kissPre), the points it made by
@@ -201,6 +210,8 @@ function bonusOf(S, side, mode, won, pts, T) {
 }
 // the jackpot's multiplier for a won ranked game: r, a number in [0, 1)
 const jackpotOf = r => { let acc = 0; for (const [m, p] of ECONOMY.JACKPOT) { acc += p; if (r < acc) return m; } return 1; };
+// 케이스: a rarity from a number in [0, 1) (and how many since one of 전설 or better - the pity)
+const caseRoll = (u, since) => { let acc = 0, r = 1; for (const [k, p] of ECONOMY.CASE_ODDS) { acc += p / 100; if (u < acc) { r = k; break; } r = k; } return since + 1 >= ECONOMY.CASE_PITY ? Math.max(r, 3) : r; };
 const matchCoins = (kind, mode, points, won, o) => {
   const X = ECONOMY, q = o || {};
   if (kind === 'ranked') return rankedCoins(points, won, q).total;
@@ -263,4 +274,4 @@ const damaAfter = (a, b, aWon, rdA, rdB) => {
   const A = one(a, ra, b, rb, s), B = one(b, rb, a, ra, 1 - s);
   return [A[0], B[0], A[1], B[1]];
 };
-if (typeof module !== 'undefined') module.exports = { breakCost, breakAdd, ECONOMY, SOON_MODES, soonFor, RANKED_RULES, RANKED_TIERS, FAMILIES, familyOf, rankedRules, tierOf, inviteRules, matchCoins, rankedCoins, shotKinds, BONUS_NAMES, storyNew, storyShot, bonusOf, shareOf, streakBonus, jackpotOf, divisionOf, DIV_NAMES, upCost, upStat, upRoom, UP_STATS, upOrder, upAt, upNext, tourPayout, priceOf, damaAfter, rdNow };
+if (typeof module !== 'undefined') module.exports = { caseRoll, breakCost, breakAdd, ECONOMY, SOON_MODES, soonFor, RANKED_RULES, RANKED_TIERS, FAMILIES, familyOf, rankedRules, tierOf, inviteRules, matchCoins, rankedCoins, shotKinds, BONUS_NAMES, storyNew, storyShot, bonusOf, shareOf, streakBonus, jackpotOf, divisionOf, DIV_NAMES, upCost, upStat, upRoom, UP_STATS, upOrder, upAt, upNext, tourPayout, priceOf, damaAfter, rdNow };

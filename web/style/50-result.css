@@ -381,3 +381,19 @@
 #app.desk:not(.portrait) #result.rc:not(.rv) .r-side .bot-said{display:block}   /* (a phone's slate hid it beside the review table: here there is room) */
 #app.desk:not(.portrait) #result.rc:not(.rv) #againBtn{font-size:calc(21px*var(--k,1))}
 @media (prefers-reduced-motion:reduce){#rcpt .paper,#rcpt .stamp,#app.desk #result.rc :is(#rcHead,#rcG,#rSide,.r-btns){animation:none}}
+/* 재대결 (12-06): the other side asking - the key glows */
+#rematchBtn.want{box-shadow:0 0 0 2px #ff6a4a,0 0 22px rgba(255,106,74,.55);animation:rmPulse 1.2s ease-in-out infinite}
+@keyframes rmPulse{50%{box-shadow:0 0 0 2px #ff6a4a,0 0 34px rgba(255,106,74,.85)}}
+/* 퀘스트 on the result (12-06, 61-quest-moves.js) */
+#rQuest{display:grid;gap:8px;margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+#rQuest .qh{display:flex;align-items:baseline;gap:8px}#rQuest .qh b{font:800 14px var(--ui-font);color:#ffd56a}#rQuest .qh small{font:500 12px var(--ui-font);color:rgba(255,255,255,.5)}
+#rQuest .qr{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:8px;row-gap:5px;align-items:center}
+#rQuest .tg{grid-row:span 2;font:700 11px var(--ui-font);padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.75)}
+#rQuest .qr b{font:600 13px var(--ui-font);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rQuest .ct{grid-row:span 2;font:800 13px var(--num, var(--ui-font));color:rgba(255,255,255,.8)}
+#rQuest .pb{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+#rQuest .pb .f{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#ffb52e,#ffe08a);transition:width .6s cubic-bezier(.2,.9,.3,1)}
+#rQuest .qr.done .ct{color:#7fe39a}#rQuest .qr.done .pb .f{background:linear-gradient(90deg,#3ecf74,#a8f5c0)}
+#rQuest .qr.pop{animation:qPop .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes qPop{0%{transform:scale(1)}35%{transform:scale(1.06)}100%{transform:none}}
+#rQuest .qtake{justify-self:start;padding:6px 14px;border:0;border-radius:999px;font:800 13px var(--ui-font);color:#2a1a00;background:linear-gradient(180deg,#ffe08a,#ffb52e);cursor:pointer}

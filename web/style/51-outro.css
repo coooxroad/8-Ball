@@ -132,3 +132,4 @@
 #rise .rs-line.tot:not(.set) b{opacity:.7;font-size:calc(40px*var(--u))}
 #rise .rs-line.tot:not(.set) i{opacity:.7}
 #rise .rs-flash{position:fixed;inset:0;background:radial-gradient(circle at 70% 50%,#fff6d8,rgba(255,220,140,.4) 45%,transparent 75%);pointer-events:none;z-index:5;opacity:0}
+#rise .rs-line.b-revenge{--bc:#ff6a4a;--bm:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M3%203l7.5%207.5-1.6%201.6L2%205.2V3zM21%203v2.2l-11.4%2011.4%201.5%201.5-1.4%201.4-2.2-2.2-3%203-1.4-1.4%203-3-2.2-2.2%201.4-1.4%201.5%201.5L18.8%203zM14.5%2015.6l1.6-1.6%201.5%201.5%201.4-1.4%201.4%201.4-2.2%202.2%203%203-1.4%201.4-3-3-2.2%202.2-1.4-1.4%201.4-1.4z'/%3E%3C/svg%3E")}

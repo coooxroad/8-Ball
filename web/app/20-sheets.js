@@ -78,6 +78,9 @@ function sheetDebug() {
       el('input', { type: 'range', min: '100', max: '2600', step: '50', value: String(+prefs.dbgAutoR || 1100), 'aria-label': '대신 치기 레이팅', style: 'width:100%',
         onchange: e => { prefs.dbgAutoR = +e.target.value; savePrefs(); sheetDebug(); } }),
     ] : []),
+    // (케이스 연출 - owner 12-06: which one plays, and a try of either with a made-up case of any rarity: nothing given)
+    el('div', { class: 'lab', text: '케이스 연출' }), el('div', { class: 'seg' }, [['', '자동 (6승만 랙)'], ['chalk', '초크'], ['rack', '랙']].map(([v, t]) => el('button', { 'aria-pressed': String((prefs.caseFx || '') === v), text: t, onclick: () => { prefs.caseFx = v; savePrefs(); sheetDebug(); } }))),
+    el('div', { class: 'lab', text: '케이스 시험 열기 (받는 것 없음)' }), el('div', { class: 'seg wrap' }, [1, 2, 3, 4, 5].map(r => el('button', { text: rarName(r), onclick: () => { closeSheet(); caseFx.play(prefs.caseFx === 'rack' ? 'rack' : 'chalk', { r, coin: [0, 75, 210, 540, 0, 0][r], dia: [0, 0, 0, 3, 20, 60][r], item: null }); } }))),
     // (아케이드's ultimate gauge on the game screen, in any game: 50-match.js paintUlt)
     flatBtn(`궁극기 게이지 미리보기: ${prefs.ultTry ? '켜짐' : '꺼짐'}`, () => { prefs.ultTry = !prefs.ultTry; savePrefs(); paintUlt(); sheetDebug(); }),
     flatBtn('뒤로', sheetSettings),

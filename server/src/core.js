@@ -84,7 +84,7 @@ export class VaultCore {
       checking: this.sql.exec(`SELECT COUNT(*) AS c FROM matches WHERE status = 'checking'`).toArray()[0].c,
       // (경제 v5: the ranked streak; 큐 강화 by cue; the family the card shows (null: the highest); the counters 도전과제 and
       // 퀘스트 read, the quests now and the 도전과제 met lately - goals())
-      streak: this.get('streak', 0), ups: this.ups(), bks: this.bks(), fav: this.favs(), show: this.get('show', null), econ: this.get('econ', 0), unit: this.get('unit', null), ...this.goals(),
+      streak: this.get('streak', 0), ups: this.ups(), bks: this.bks(), fav: this.favs(), cases: this.casesOut(), show: this.get('show', null), econ: this.get('econ', 0), unit: this.get('unit', null), ...this.goals(),
       solved: this.sql.exec(`SELECT id FROM solved`).toArray().map(r => r.id), pzr: this.pzr() };
   }
 
@@ -564,6 +564,33 @@ export class VaultCore {
     if (g.won && (b ? b.includes('shutout') || b.includes('strike') : Array.isArray(g.points) && (g.points[0] | 0) > 0 && (g.points[1] | 0) === 0)) n.shutout = 1;
     if (g.ranked && g.jm === 10) n.jack10 = 1;
     this.bump(n, { rbest: g.ranked && g.won ? this.get('streak', 0) : null });
+    if (g.won && (g.ranked && !g.friend || g.cpu)) this.caseTick(!!g.cpu);
+  }
+  /* 케이스 (economy.js CASE_*): the day's wins counted (a computer game's only as the first), a case at 1, 3, 6 - its rarity
+     rolled now (the pity carried), what is in it only when opened (no item already owned). */
+  caseDay() { const key = E.questDay(), d = this.get('cs', null); return d && d.key === key ? d : { key, wins: 0 }; }
+  caseTick(cpu) {
+    const d = this.caseDay(); if (cpu && d.wins >= 1) return; d.wins++; this.set('cs', d);
+    if (!E.ECONOMY.CASE_AT.includes(d.wins)) return;
+    const u = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296, since = this.get('cpity', 0), r = E.caseRoll(u, since);
+    this.set('cpity', r >= 3 ? 0 : since + 1);
+    const list = this.get('cases', []); list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), r, at: Date.now(), big: d.wins === 6 }); this.set('cases', list.slice(-12));
+  }
+  casesOut() { const d = this.caseDay(); return { list: this.get('cases', []).map(c => ({ id: c.id, big: !!c.big })), wins: d.wins, at: E.ECONOMY.CASE_AT }; }
+  caseOpen({ req, id }) {
+    return this.once(req, () => {
+      const list = this.get('cases', []), i = list.findIndex(c => c.id === id); if (i < 0) return { ok: false, why: 'no such case' };
+      const c = list[i], L = E.ECONOMY.CASE_LOOT[c.r] || {}, rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+      let item = null;
+      if (rnd() * 100 < (L.item || 0)) {
+        const pool = []; for (const k of ['cue', 'ball', 'table', 'trail']) for (const it of KINDS[k] || []) if ((it.rarity || 0) === c.r && !it.debug && !this.owns(k, it.id)) pool.push([k, it.id]);
+        if (pool.length) { item = pool[Math.floor(rnd() * pool.length)]; this.give(item[0], item[1]); }
+      }
+      const coin = item ? 0 : L.coin || 0, dia = item ? 0 : L.dia || 0;
+      if (coin || dia) this.pay(`case ${c.id} r${c.r}`, coin, dia);
+      list.splice(i, 1); this.set('cases', list);
+      return { ok: true, r: c.r, big: !!c.big, coin, dia, item: item ? { kind: item[0], id: item[1] } : null, me: this.me() };
+    });
   }
   /* Counters added to (n: { name: how many }); set: ones that hold a best (rbest) - then the 도전과제 met and the quests moved */
   bump(n, set) {

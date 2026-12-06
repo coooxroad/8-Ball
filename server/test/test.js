@@ -714,7 +714,19 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
     const { sql: q2, tx: t2 } = sqlOf(), R2 = new RoomCore(q2, () => {}, t2); ok(R2.init(x) && R2.seatOf('t1') === 1 && R2.get('status') === 'playing', 'again: the next room opens with the same tokens');
     const { sql: q3, tx: t3 } = sqlOf(), s3 = { 0: [], 1: [], w: [] }, R3 = new RoomCore(q3, (s, m) => s3[s].push(m), t3);
     R3.init({ room: '9'.repeat(32), mode: 'eight', seed: 5, first: 0, kind: 'ranked', seats: [{ acct: 'a'.repeat(32), token: 't0', name: 'A', dama: 30 }, { acct: 'b'.repeat(32), token: 't1', name: 'B', dama: 40 }] });
-    R3.message(1, { t: 'resign' }); k = 0; while (R3.work(500) && k++ < 1e5); ok(R3.message(0, { t: 'again' }) == null && !s3[1].some(m => m.t === 'again'), 'again: not in a ranked game');
+    R3.message(1, { t: 'resign' }); k = 0; while (R3.work(500) && k++ < 1e5);
+    // (재대결 - owner 12-06: a ranked game too; both asking opens the next ranked room, the loser marked for 복수 성공)
+    ok(R3.message(0, { t: 'again' }) == null && s3[1].some(m => m.t === 'again' && m.want[0]), 'rematch: a ranked game may be played again - one asking told to the other');
+    ok(R3.message(1, { t: 'again' }) === 'again', 'rematch: both asking opens the next');
+    const x3 = R3.nextInit(); ok(x3.kind === 'ranked' && x3.chain === 1 && x3.rev === 1 && x3.first === 1, `rematch: ranked again, chained, the loser marked (${x3.kind} ${x3.chain} ${x3.rev})`);
+    { const { sql: q5, tx: t5 } = sqlOf(), s5 = { 0: [], 1: [], w: [] }, R5 = new RoomCore(q5, (s, m) => s5[s].push(m), t5); R5.init(Object.assign({}, x3, { chain: E.ECONOMY.REMATCH_MAX }));
+      R5.message(0, { t: 'resign' }); let j = 0; while (R5.work(500) && j++ < 1e5);
+      ok(R5.message(0, { t: 'again' }) == null && s5[0].some(m => m.t === 'again' && m.cap), `rematch: at most ${E.ECONOMY.REMATCH_MAX} more in a row`);
+      ok(R5.get('result').pay[1].bonus.some(b => b.id === 'revenge') && !R5.get('result').pay[0].bonus.some(b => b.id === 'revenge'), 'rematch: who lost and then won gets 복수 성공'); }
+    { const { sql: q6, tx: t6 } = sqlOf(), s6 = { 0: [], 1: [], w: [] }, R6 = new RoomCore(q6, (s, m) => s6[s].push(m), t6);
+      R6.init({ room: '6'.repeat(32), mode: 'eight', seed: 5, first: 0, kind: 'ranked', standIn: { name: 'S', dama: 40 }, seats: [{ acct: 'a'.repeat(32), token: 't0', name: 'A', dama: 30 }, { token: 't1', name: 'S', dama: 40 }] });
+      R6.message(0, { t: 'resign' }); let j = 0; while (R6.work(500) && j++ < 1e5);
+      ok(R6.message(0, { t: 'again' }) === 'again' && R6.nextInit().standIn, 'rematch: a stand-in always asks - the same stand-in again'); }
     const { sql: q4, tx: t4 } = sqlOf(), s4 = { 0: [], 1: [], w: [] }, R4 = new RoomCore(q4, (s, m) => s4[s].push(m), t4);
     R4.init({ room: '8'.repeat(32), mode: 'eight', seed: 5, first: 0, kind: 'invite', rules: {}, seats: [{ acct: 'a'.repeat(32), token: 't0', name: 'A', dama: 30 }, { acct: 'b'.repeat(32), token: 't1', name: 'B', dama: 40 }] });
     R4.message(1, { t: 'resign' }); k = 0; while (R4.work(500) && k++ < 1e5); R4.disconnected(1); ok(s4[0].some(m => m.t === 'again' && m.left === 1), 'again: leaving the result is told to the other'); }
@@ -1030,6 +1042,19 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
   const sw = v.swap({ req: req(), id: v.me().quests.day.list.find(x => !x.have).id }); ok(sw.ok && v.me().quests.day.swap && !v.swap({ req: req(), id: v.me().quests.day.list.find(x => !x.have).id }).ok, 'v5: one swap a day');
   for (const x of v.me().quests.day.list) { v.bump({ [x.n]: x.need }); v.claim({ req: req(), per: 'day', id: x.id }); }
   ok(v.me().quests.day.all, 'v5: all three of the day give their own reward');
+  // 케이스 (owner 12-06): the day's 1st, 3rd and 6th win; a computer win only as the first; opened once - an item not owned, else coins
+  { const w = (o = {}) => v.bumpGame(Object.assign({ mode: 'eight', won: true, ranked: true, points: [8, 3] }, o));
+    v.set('cs', null); v.set('cases', []);
+    w(); ok(v.me().cases.list.length === 1 && v.me().cases.wins === 1, 'case: the first win of the day gives one');
+    w({ ranked: false, cpu: true }); ok(v.me().cases.wins === 1, 'case: a computer win after the first does not count');
+    w(); w(); ok(v.me().cases.list.length === 2, 'case: the third win gives another');
+    w(); w(); w(); ok(v.me().cases.list.length === 3 && v.me().cases.list[2].big, 'case: the sixth, the day\'s big one');
+    w(); ok(v.me().cases.list.length === 3, 'case: no more that day');
+    ok(!('r' in v.me().cases.list[0]), 'case: its rarity not told before it is opened');
+    const c0 = v.me().coin, d0 = v.me().dia, id = v.me().cases.list[0].id, o1 = v.caseOpen({ req: req(), id }), o2 = v.caseOpen({ req: req(), id });
+    ok(o1.ok && o1.r >= 1 && o1.r <= 5 && !o2.ok && v.me().cases.list.length === 2, `case: opened once (r${o1.r})`);
+    ok(o1.item ? v.owns(o1.item.kind, o1.item.id) : v.me().coin === c0 + o1.coin && v.me().dia === d0 + o1.dia, `case: what was in it given (${JSON.stringify(o1.item || [o1.coin, o1.dia])})`);
+    ok(E.caseRoll(0.999, E.ECONOMY.CASE_PITY - 1) >= 3 && E.caseRoll(0.1, 0) === 1 && E.caseRoll(0.9999, 0) === 5, 'case: the odds and the pity'); }
   // 큐 강화
   const cue = E.CUES.find(c => c.rarity === 2); v.give('cue', cue.id); v.pay('test', 100000, 0);
   const c2 = v.me().coin, u1 = v.upgrade({ req: req(), id: cue.id, k: 2 }), o = E.upOrder(cue);

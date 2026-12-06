@@ -223,3 +223,31 @@
 #cueFxBox .tap{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));text-align:center;font:500 13px var(--ui-font);color:rgba(255,255,255,.5);opacity:0;transition:opacity .4s}
 #cueFxBox.done .tap{opacity:1}
 #cueFxBox.out{opacity:0;transition:opacity .3s}
+/* ---- 케이스 (12-06, 63-case.js): its round button beside the quests', its row on the result, the item's card in the moment */
+#cBtn{position:fixed;right:calc(max(12px,env(safe-area-inset-right)) + var(--qd) + 22px);top:calc(var(--bar,60px) + 8px + var(--qd) * .3);z-index:40;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:0;background:none;cursor:pointer;--qd:64px;-webkit-tap-highlight-color:transparent}
+#cBtn .md{position:relative;width:var(--qd);height:var(--qd);border-radius:50%;background:radial-gradient(circle at 38% 30%,#3a3f44,#191c20 70%);box-shadow:0 5px 12px rgba(0,0,0,.55),inset 0 -3px 6px rgba(0,0,0,.5)}
+#cBtn .md::after{content:'';position:absolute;inset:-9%;background:url(ui/ring.webp) center/contain no-repeat;pointer-events:none}
+#cBtn .md::before{content:'';position:absolute;left:50%;top:-18%;width:92%;height:100%;translate:-50% 0;z-index:1;background:url(ui/chalk.webp) center/contain no-repeat;filter:drop-shadow(0 3px 3px rgba(0,0,0,.55));pointer-events:none}
+#cBtn.has .md{box-shadow:0 5px 12px rgba(0,0,0,.55),0 0 0 3px rgba(255,213,106,.45),0 0 24px rgba(255,181,46,.6);animation:cbGlow 1.4s ease-in-out infinite}
+@keyframes cbGlow{50%{box-shadow:0 5px 12px rgba(0,0,0,.55),0 0 0 4px rgba(255,213,106,.7),0 0 36px rgba(255,181,46,.9)}}
+#cBtn:active .md{scale:.94}
+#cBtn>b,#qBtn>b{font:800 13px var(--ui-font);color:#f4efe2;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+#cBtn .ct{position:absolute;left:50%;bottom:-6%;translate:-50% 0;padding:1px 7px;border-radius:99px;background:#1b1e22;box-shadow:inset 0 0 0 1.5px #c9a35a;font:800 calc(var(--qd) * .19) var(--ui-font);color:#f4efe2;white-space:nowrap;z-index:2}
+#cBtn .ct.ok{background:#b8860b}
+#cBtn .dot{position:absolute;right:-8%;top:-4%;z-index:3;min-width:calc(var(--qd) * .32);height:calc(var(--qd) * .32);padding:0 4px;box-sizing:border-box;border-radius:99px;background:#ff3b3b;box-shadow:0 0 0 2px #14110f;font:800 calc(var(--qd) * .2)/calc(var(--qd) * .32) var(--ui-font);color:#fff;text-align:center;animation:qs-dot 1.6s ease-in-out infinite}
+#rCase{display:grid;gap:8px;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+#rCase .ch{display:flex;align-items:baseline;gap:8px}#rCase .ch b{font:800 14px var(--ui-font);color:#ffd56a}#rCase .ch small{font:500 12px var(--ui-font);color:rgba(255,255,255,.6);flex:1}
+#rCase .odd{border:0;background:none;color:rgba(255,255,255,.5);font:600 12px var(--ui-font);text-decoration:underline;cursor:pointer;padding:0}
+#rCase .slots{display:flex;gap:8px}#rCase .slots i{flex:1;font:700 12px var(--ui-font);font-style:normal;text-align:center;padding:5px 0;border-radius:8px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.5)}
+#rCase .slots i.f{background:linear-gradient(180deg,#ffe08a,#ffb52e);color:#2a1a00}
+#rCase .go{padding:9px 14px;border:0;border-radius:10px;font:800 15px var(--ui-font);color:#2a1a00;background:linear-gradient(180deg,#ffe08a,#ffb52e);box-shadow:0 0 18px rgba(255,181,46,.5);cursor:pointer;animation:cbGo 1.2s ease-in-out infinite}
+@keyframes cbGo{50%{box-shadow:0 0 30px rgba(255,181,46,.85)}}
+#rCase.pop{animation:qPop .6s cubic-bezier(.2,1.5,.4,1)}
+#cueFxBox.case .tap{opacity:1;font:700 16px var(--ui-font);color:rgba(255,255,255,.8);bottom:max(28px,env(safe-area-inset-bottom))}
+#cueFxBox .cx-card{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(230px,52vw);aspect-ratio:250/370;display:grid;grid-template-rows:1fr auto auto;justify-items:center;gap:4px;padding:16px 12px 14px;box-sizing:border-box;border-radius:18px;
+  border:6px solid var(--rc);background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 40%,#10141d),#0c0f17);box-shadow:0 0 40px color-mix(in srgb,var(--rc) 70%,transparent),0 20px 40px rgba(0,0,0,.6);pointer-events:none}
+#cueFxBox .cx-card .pic{width:100%;height:100%;display:grid;place-items:center;overflow:hidden}
+#cueFxBox .cx-card .pic>*{max-width:100%;max-height:100%}
+#cueFxBox .cx-card b{font:800 19px var(--ui-font);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.6)}#cueFxBox .cx-card small{font:600 12px var(--ui-font);color:rgba(255,255,255,.7)}
+.odds{display:grid;gap:6px}
+#cueFxBox .cx-card .pic img.cue{width:150%;max-width:none;rotate:-72deg;filter:drop-shadow(0 8px 10px rgba(0,0,0,.6))}

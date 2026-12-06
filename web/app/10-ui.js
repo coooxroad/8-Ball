@@ -70,7 +70,7 @@ function show(screen) {
   if (screen !== 'play' || flow === match) fbar(null);               // (a puzzle's or a lesson's bar: theirs to put up - 40-shot.js)
   applyBackdrop(); layout(); MUSIC.screen(screen);
   if (screen === 'home') { streakPaint(); attend.show(); }          // (the day's fire, and its celebration after the day's first game - 58-streak.js)
-  else { questStrip.paint(false); questSheet.close(); }               // (the quests' strip is the menu's own - owner 12-05: it stayed over a game; 61-quests.js)
+  else { questStrip.paint(false); caseFx.paint(false); questSheet.close(); }               // (the quests' strip is the menu's own - owner 12-05: it stayed over a game; 61-quests.js)
 }
 let wide = true, layoutN = 0, layoutW = 0, layoutH = 0, layoutDpr = 0, winW = 0, winH = 0;
 function layout() {

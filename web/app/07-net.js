@@ -249,6 +249,7 @@ const net = (() => {
     },
     upgrade: id => net.act('/v1/upgrade', { id }),
     breakthrough: id => net.act('/v1/break', { id }),
+    caseOpen: id => net.act('/v1/case', { id }),
     fav: (kind, id, on) => net.act('/v1/fav', { kind, id, on }),
     show: fam => net.act('/v1/show', { fam }),
     legacy: id => net.act('/v1/legacy', { id }),

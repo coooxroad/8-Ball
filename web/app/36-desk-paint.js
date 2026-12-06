@@ -158,7 +158,7 @@ function deskPaint() {
   $('#desk').classList.toggle('pl-card', !menu && deskTab === 'card');            // (선수증 꾸미기: the big card where the rail is - 89-v5.css)
   // (경제 v5's news: a 도전과제 met told; a title worn before kept - 60-card-edit.js; the quests' strip - 61-quests.js)
   if (st.screen === 'home') { achNews.tell(); legacyTitle(); unitNews(); }
-  questStrip.paint(menu);
+  questStrip.paint(menu); caseFx.paint(menu);
   const d = { rail: $('#dkRail'), head: $('#dkHead'), stage: $('#dkStage'), foot: $('#dkFoot'), slate: $('#dkSlate') };
   const top = (d.slate.querySelector('.dk-body') || d.slate).scrollTop;
   // (every place starts from a clean desk - the card menu too: 랭킹전's or 친구와 플레이's boards stayed over the cards, owner 11-15;

@@ -31,6 +31,7 @@ press('#viewBtn', () => setView(viewMode === 'free' ? 'top' : 'free'));
 press('#eyeBtn', () => setView(viewMode === 'eye' ? 'top' : 'eye'));
 // (after a ranked game: look for the next opponent in the same game)
 press('#reviewBtn', () => review.open());
+press('#rematchBtn', () => ranked.again());
 press('#againBtn', () => { const o = match.ctx && match.ctx.online; if (o && o.kind === 'invite') return ranked.again(); if (o) { ranked.leave(); goHome(); return ranked.find(o.mode); } match.start(st.lastLoser == null ? 0 : st.lastLoser); });
 press('#homeBtn', () => goHome());
 // the best shot of the match, played again as an edited clip

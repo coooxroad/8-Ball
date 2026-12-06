@@ -23,6 +23,7 @@ const match = {
   ctx: null,                                              // who is playing what, and under which rules
   pending: null, best: null, worst: null, shots: [], count: 0,                              // the shot in progress, and the best one of the match so far
   start(first, ctx) {
+    questMoves.take();   // (퀘스트 on the result: where they stood as it began - 61-quest-moves.js)
     emote.reset(); review.reset();
     usePhysics(ctx && ctx.online ? ctx.online.table || 'bar' : undefined); scene.clearFalls();
     const c = match.ctx = ctx || { names: [prefs.names[0], oppName()], mode: prefs.mode, ai: prefs.vsAI, target: prefs.target,
@@ -185,12 +186,14 @@ function paintResult(r, coins) {
   const stats = resultStats(r.carom, r.inn);
   // the slate: what the match paid (coins; a ranked game's rating: 54-ranked.js paint) - it no longer repeats the result,
   // the innings, the time or the best run (copy audit 07-02, 07-03)
+  questMoves.watch();
   const side = $('#rSide'); side.textContent = '';
   const pics = resultHighlights();
   if (coins > 0) side.appendChild(el('div', { class: 'dk-spec' }, [el('span', { text: '코인' }), el('b', { text: `+${coins.toLocaleString('ko-KR')}` })]));
   if (on) ranked.paint();   // (a ranked game: the room plays it again; its word - coins, rating - fills in the slate when it comes)
   // (copy audit 07-07: online, the key looks for a new opponent)
   $('#againBtn').textContent = on ? (on.kind === 'invite' ? '다시 하기' : '다시 매칭') : '한 판 더'; $('#againBtn').disabled = false;
+  { const rb = $('#rematchBtn'); if (rb) { rb.hidden = true; rb.disabled = false; rb.textContent = '재대결'; rb.classList.remove('want'); } }
   if (on && on.kind === 'invite') ranked.againPaint();
   friendsResult(on);   // (친구 추가 for the opponent of an online game of two: 58-friends.js)
   $('#rWhy').textContent = game.over.plain ? '' : game.over.why;

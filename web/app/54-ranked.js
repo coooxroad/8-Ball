@@ -186,21 +186,32 @@ const ranked = {
   sameRules(a, b) { const k = x => JSON.stringify(['target', 'cushions', 'finish', 'hugu', 'ot', 'minus', 'real', 'tens', 'targets'].map(n => x && x[n] != null && x[n] !== false ? x[n] : null)); return k(a) === k(b); },
   /* 다시 하기 (owner 11-15): after a friend's game the room stays open; each asks for another on the result screen's key,
      and once all have the room opens the next (server RoomCore.againHear) - the same seats and rules, the loser first. */
+  /* 재대결 (owner 12-06): a ranked game too, on its own key - both ask; the other's asking shows on mine. A stand-in, which
+     the room counts as asking, takes a moment as a person would (and sometimes asks first: rivalFeel). */
   again() {
-    const o = ranked.on; if (!o || o.kind !== 'invite' || o.watch || o.againLeft) return;
+    const o = ranked.on; if (!o || !(o.kind === 'invite' || o.kind === 'ranked') || o.watch || o.againLeft || o.againCap) return;
+    o.againMine = true; ranked.againPaint();
+    const send = () => { if (ranked.on === o && o.after && o.ws && o.ws.readyState === 1) o.ws.send(JSON.stringify({ t: 'again' })); };
     // (pressed before the room's result came: sent as soon as it has - result)
-    o.againMine = true; if (o.after && o.ws && o.ws.readyState === 1) o.ws.send(JSON.stringify({ t: 'again' })); ranked.againPaint();
+    if (o.kind === 'ranked' && o.r.standIn && !o.againTheirs) setTimeout(send, 1200 + Math.random() * 2200); else send();
   },
+  // a stand-in, after a game it won or lost: now and then asks first, a few seconds on
+  rivalFeel(o) { if (o.kind !== 'ranked' || !o.r.standIn || Math.random() > 0.45) return; setTimeout(() => { if (ranked.on === o && o.after && !o.againTheirs && !o.nexted && !o.againLeft) ranked.againHeard({ want: [true, true].map((x, i) => i !== o.seat) }); }, 2500 + Math.random() * 3500); },
   againHeard(m) {
     const o = ranked.on; if (!o || !o.after) return;
     if (m.left != null) { o.againLeft = true; toast(`${ranked.who(o, m.left)}이(가) 나갔습니다.`, '', 2200); return ranked.againPaint(); }
     if (m.failed) { o.againMine = false; toast('방을 다시 열지 못했습니다. 한 번 더 눌러 주세요.', 'foul', 2400); }
+    if (m.cap) { o.againCap = true; o.againMine = false; return ranked.againPaint(); }
     const was = o.againTheirs; o.againTheirs = (m.want || []).some((x, i) => x && i !== o.seat);
-    if (o.againTheirs && !was && !o.againMine) toast(o.team ? '다른 플레이어가 한 판 더 하자고 합니다.' : `${o.opp.name}이(가) 한 판 더 하자고 합니다.`, 'good', 2400);
+    if (o.againTheirs && !was && !o.againMine) toast(o.team ? '다른 플레이어가 한 판 더 하자고 합니다.' : o.kind === 'ranked' ? `${o.opp.name}이(가) 재대결을 신청했습니다.` : `${o.opp.name}이(가) 한 판 더 하자고 합니다.`, 'good', 2400);
     ranked.againPaint();
   },
   againPaint() {
-    const o = ranked.on, b = $('#againBtn'); if (!b || !o || o.kind !== 'invite' || o.watch) return;
+    const o = ranked.on; if (!o || o.watch) return;
+    if (o.kind === 'ranked') { const b = $('#rematchBtn'); if (!b) return; b.hidden = false; b.classList.toggle('want', !!o.againTheirs && !o.againMine);
+      b.textContent = o.againCap ? '재대결은 여기까지' : o.againLeft ? '상대가 나갔습니다' : o.againMine ? '상대를 기다리는 중…' : o.againTheirs ? '재대결 · 상대 수락' : '재대결';
+      b.disabled = !!(o.againLeft || o.againMine || o.againCap); return; }
+    const b = $('#againBtn'); if (!b || o.kind !== 'invite') return;
     b.textContent = o.againLeft ? '상대가 나갔습니다' : o.againMine ? '상대를 기다리는 중…' : o.againTheirs ? '다시 하기 · 상대 수락' : '다시 하기';
     b.disabled = !!(o.againLeft || o.againMine);
   },
@@ -362,8 +373,8 @@ const ranked = {
     } else if (flow === match && (st.screen === 'result' || outro.on) && game.over && game.over.winner !== m.winner) {
       undo(); game.over = { winner: m.winner, why: '서버 판정: ' + why }; match.finish(); toast('결과가 다시 확인되어 바뀌었습니다.', 'foul', 3200);
     } else if (st.screen === 'result' || outro.on) ranked.paint();
-    // (a friend's game: the room is kept for 다시 하기; anything else is let go)
-    if (o.kind === 'invite') { o.after = true; if (o.againMine && o.ws && o.ws.readyState === 1) o.ws.send(JSON.stringify({ t: 'again' })); ranked.againPaint(); }
+    // (a friend's game and a ranked one: the room is kept for 다시 하기 / 재대결 - not a game the room voided; anything else let go)
+    if (o.kind === 'invite' || (o.kind === 'ranked' && (m.winner != null || draw))) { o.after = true; if (o.againMine && o.ws && o.ws.readyState === 1) o.ws.send(JSON.stringify({ t: 'again' })); ranked.againPaint(); ranked.rivalFeel(o); }
     else ranked.unplug(o, 500);
     ranked.vault(o);
   },

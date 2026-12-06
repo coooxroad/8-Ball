@@ -378,7 +378,7 @@ export class RoomCore {
     if (this.get('room')) return false;
     const kind = x.kind === 'invite' ? 'invite' : x.kind === 'arcade' && x.mode === 'arcade' ? 'arcade' : 'ranked', n = kind === 'invite' && x.seats.length === 4 ? 4 : 2, seats = x.seats.slice(0, n);
     const bots = seats.map((q, i) => q.bot && i > 0 ? i : -1).filter(i => i > 0);
-    this.set('room', { room: x.room, mode: x.mode, seed: x.seed >>> 0, first: x.first ? 1 : 0, standIn: x.standIn || null, siServer: !!(x.standIn && x.siServer && kind === 'ranked'), at: Date.now(), kind, watch: typeof x.watch === 'string' ? x.watch : null,
+    this.set('room', { room: x.room, mode: x.mode, seed: x.seed >>> 0, first: x.first ? 1 : 0, chain: x.chain | 0, rev: x.rev === 0 || x.rev === 1 ? x.rev : null, standIn: x.standIn || null, siServer: !!(x.standIn && x.siServer && kind === 'ranked'), at: Date.now(), kind, watch: typeof x.watch === 'string' ? x.watch : null,
       rules: kind === 'invite' ? E.inviteRules(x.mode, x.rules) : kind === 'ranked' ? (x.rules && x.rules.target ? x.rules : E.rankedRules(x.mode, seats.map(q => q.dama))) : RANKED_RULES[x.mode], team: n === 4, bots });
     this.set('seats', seats); this.set('status', 'playing'); this.set('ended', seats.map((q, i) => bots.includes(i))); this.set('gone', seats.map(() => null));
     this.set('joined', seats.map((q, i) => (i === 1 && !!x.standIn) || bots.includes(i))); this.set('joinBy', Date.now() + JOIN_WITHIN);
@@ -420,7 +420,7 @@ export class RoomCore {
   // a device went away: true when the room should look again in RETURN_WITHIN
   disconnected(seat) {
     // (a friend's game over: whoever leaves the result can no longer agree to another - the others are told)
-    if (this.get('status') === 'done') { const r = this.get('room'); if (r.kind === 'invite' && !this.get('next')) this.others(seat, { t: 'again', left: seat }); return false; }
+    if (this.get('status') === 'done') { const r = this.get('room'); if ((r.kind === 'invite' || r.kind === 'ranked') && !this.get('next')) this.others(seat, { t: 'again', left: seat }); return false; }
     if (this.get('status') !== 'playing') return false;
     const gone = this.get('gone'); gone[seat] = Date.now(); this.set('gone', gone); this.others(seat, { t: 'away', seat }); return true;
   }
@@ -558,18 +558,24 @@ export class RoomCore {
   /* 다시 하기 (owner 11-15): a friend's game over, each seat may ask for another; once every player has (the computer's
      seats in 2:2 always have), the Durable Object opens the next room (nextInit) and every seat is told where (nextGo).
      A new room, not this one again: the vaults pay each room once (core.js ranked 'room-' + id). */
+  /* 재대결 (owner 12-06): a ranked game too - both ask (a stand-in always would: its seat counted as asking), at most
+     ECONOMY.REMATCH_MAX more in a row (r.chain), the next room ranked as this one was, the same stand-in; who lost here
+     is marked (rev) for 복수 성공 there. */
   againHear(seat) {
-    const r = this.get('room'); if (!r || r.kind !== 'invite' || this.get('status') !== 'done') return null;
+    const r = this.get('room'); if (!r || !(r.kind === 'invite' || r.kind === 'ranked') || this.get('status') !== 'done') return null;
+    if (r.kind === 'ranked' && (r.chain | 0) >= E.ECONOMY.REMATCH_MAX) { this.send(seat, { t: 'again', want: this.get('seats').map(() => false), cap: true }); return null; }
+    const res0 = this.get('result', null); if (r.kind === 'ranked' && (!res0 || res0.void)) return null;
     const next = this.get('next', null); if (next) { this.send(seat, next); return null; }
-    const a = this.get('again', null) || this.get('seats').map((q, i) => (r.bots || []).includes(i)); a[seat] = true; this.set('again', a);
+    const a = this.get('again', null) || this.get('seats').map((q, i) => (r.bots || []).includes(i) || (i === 1 && !!r.standIn)); a[seat] = true; this.set('again', a);
     const msg = { t: 'again', want: a }; this.others(-1, msg);
     return a.every(Boolean) && !this.get('opening') ? (this.set('opening', true), 'again') : null;
   }
   // the next room's opening: the same seats, tokens and rules, a new seed; the side that lost begins (a draw: the other side)
   nextInit() {
     const r = this.get('room'), res = this.get('result', {}) || {}, first = res.winner === 0 || res.winner === 1 ? 1 - res.winner : 1 - r.first;
-    return { room: hex(16), mode: r.mode, seed: crypto.getRandomValues(new Uint32Array(1))[0], first, standIn: null, kind: 'invite', rules: r.rules, watch: null,
-      seats: this.get('seats').map(q => Object.assign({}, q)), game: (this.get('game', 1) | 0) + 1 };
+    const ranked = r.kind === 'ranked', loser = res.winner === 0 || res.winner === 1 ? 1 - res.winner : null;
+    return { room: hex(16), mode: r.mode, seed: crypto.getRandomValues(new Uint32Array(1))[0], first, standIn: ranked ? r.standIn : null, siServer: ranked && r.siServer, kind: ranked ? 'ranked' : 'invite', rules: r.rules, watch: null,
+      seats: this.get('seats').map(q => Object.assign({}, q)), game: (this.get('game', 1) | 0) + 1, chain: ranked ? (r.chain | 0) + 1 : 0, rev: ranked ? loser : null };
   }
   nextGo(x) { const msg = { t: 'next', room: x.room, seed: x.seed, first: x.first, rules: x.rules }; this.set('next', msg); this.others(-1, msg); }
   nextFailed() { this.set('opening', false); this.set('again', null); this.others(-1, { t: 'again', want: this.get('seats').map(() => false), failed: true }); }
@@ -683,7 +689,7 @@ export class RoomCore {
       for (let s = 0; s < n; s++) {
         if (seats[s].bot) continue;
         const mine = sideOf(s) ? [points[1], points[0]] : points, won = winner === sideOf(s), g = seats[s].gear || {};
-        if (rated) { const T = Array.isArray(kb.T) ? kb.T[sideOf(s)] : null, bonus = kb.story ? E.bonusOf(kb.story, sideOf(s), r.mode, won, mine, T == null ? Infinity : T) : []; const p = E.rankedCoins(mine, won, { dama: seats[s].dama, streak: g.fire | 0, bonus }); res.pay[s] = p; res.coins[s] = p.total; }
+        if (rated) { const T = Array.isArray(kb.T) ? kb.T[sideOf(s)] : null, bonus = (kb.story ? E.bonusOf(kb.story, sideOf(s), r.mode, won, mine, T == null ? Infinity : T) : []).concat(won && r.rev === sideOf(s) ? ['revenge'] : []); const p = E.rankedCoins(mine, won, { dama: seats[s].dama, streak: g.fire | 0, bonus }); res.pay[s] = p; res.coins[s] = p.total; }
         else res.coins[s] = E.matchCoins(inv ? 'invite' : r.kind, r.mode, mine, won, { dama: seats[s].dama });
       }
     }
