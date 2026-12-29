@@ -16,6 +16,7 @@ CUE는 위에서 내려다보는 3D 당구(8볼·9볼·3구·4구)다. 게임은
 
 푸시하면 CI(`.github/workflows/build.yml`)가 차례로 돌린다: **check**(run.js · 빌드 · check.js) → **browser**(브라우저 검사) → **apk**(릴리스).
 서버는 `server.yml`(서버 테스트 → 배포 → live 검사). 어느 하나가 실패하면 APK가 나오지 않는다 — `gh run view <id> --log-failed`로 보고 고친다.
+비공개 저장소에서 저장소 변수 `BUILD_RUNNER`가 있으면 build·server·site는 소유자 PC(self-hosted runner)에서 돈다. PC가 꺼져 있으면 기다린다 — 급하면 변수를 지우고 다시 올린다(GitHub 서버로 돌아감).
 
 ```sh
 # 로컬에서 늘 (몇 초)
