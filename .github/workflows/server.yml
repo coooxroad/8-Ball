@@ -24,7 +24,7 @@ concurrency: server-deploy
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.repository.private && vars.BUILD_RUNNER || 'ubuntu-latest' }}
     defaults:
       run:
         working-directory: server

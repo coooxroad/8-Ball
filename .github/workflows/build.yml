@@ -13,13 +13,19 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+# Where it runs: the owner's own PC (a self-hosted runner) once the repository variable BUILD_RUNNER names its label and
+# the repository is private; GitHub's machines otherwise. PC off for long? Delete the variable and it is GitHub's again.
+# Never the PC while the repository is public: anyone's pull request would run its code there. (server.yml, site.yml too)
 jobs:
   # Every push and every pull request: the rules, the computer player, the lessons and puzzles are checked, the page is
   # built from its sources and checked too, then the browser checks. A pull request stops there - nothing is released from one.
   check:
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.repository.private && vars.BUILD_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Test
         run: node web/test/run.js
       - name: The shot judge
@@ -37,7 +43,7 @@ jobs:
   # the release waits about as long as the slowest (~4 min). A smoke run that fails is tried once more (software rendering
   # is slow and a wait can run out); the others must pass first time.
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.repository.private && vars.BUILD_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -51,7 +57,8 @@ jobs:
       - name: Playwright and Chromium
         run: |
           npm i --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0
-          npx playwright install --with-deps chromium
+          # (the PC has Chromium's system libraries from its set-up; --with-deps would ask for a password there)
+          if [ "$RUNNER_ENVIRONMENT" = github-hosted ]; then npx playwright install --with-deps chromium; else npx playwright install chromium; fi
       - name: Build the page
         run: sh web/build.sh
       - name: Smoke
@@ -74,9 +81,12 @@ jobs:
   apk:
     needs: [check, browser]
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.repository.private && vars.BUILD_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
       # the page inside the app is made here from web/, never committed
       - name: Build the page
@@ -124,11 +134,6 @@ jobs:
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk "out/CUE-4.0.${{ github.run_number }}.apk"
           ls -la out
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: apk
-          path: out/*.apk
 
       - name: Publish release
         env:
