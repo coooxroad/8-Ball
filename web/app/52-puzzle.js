@@ -337,7 +337,7 @@ const puzzle = {
     net.pzHelp(z.id, level, p.free || p.done).then(r => {
       p.helpBusy = false;
       if (r && r.ok && Array.isArray(r.sol) && r.id === z.id) { z.sol = r.sol; if (flow === puzzle && puzzle.cur === z) go(); }
-      else toast(r ? '정답을 받지 못했습니다. 다시 눌러 주세요.' : '힌트와 정답은 인터넷에 연결되어 있을 때 볼 수 있습니다.', 'foul', 2400);
+      else toast(r && r.why === 'too many today' ? '오늘 볼 수 있는 힌트를 모두 썼습니다. 내일 다시 볼 수 있습니다.' : r ? '정답을 받지 못했습니다. 다시 눌러 주세요.' : '힌트와 정답은 인터넷에 연결되어 있을 때 볼 수 있습니다.', 'foul', 2400);
     });
   },
   // a hint marks every place the cue ball touches on the way, numbered (seen while the puzzle counts: ★ at most - asked

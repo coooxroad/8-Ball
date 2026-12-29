@@ -17,13 +17,18 @@ const opts = {
   mangle: { toplevel: false, safari10: true },
   format: { comments: false, ascii_only: false },
 };
-const squeeze = async src => { const out = await terser.minify(src, opts); if (out.error || !out.code) throw out.error || new Error('protect: terser gave nothing'); return out.code; };
+// the tests' handle on the app (web/app/90-loop.js window.__dp8) is not shipped: its one line taken out of the app's script
+let handles = 0;
+const unhandle = src => src.replace(/^window\.__dp8 = \{.*\};$/gm, () => { handles++; return ''; });
+const unhandled = code => { if (handles !== 1 || code.includes('__dp8')) throw new Error(`protect: the tests' handle is not out of the page (${handles} found)`); };
+const squeeze = async src => { src = unhandle(src); const out = await terser.minify(src, opts); if (out.error || !out.code) throw out.error || new Error('protect: terser gave nothing'); return out.code; };
 (async () => {
   // the website's page, split (site/split.cjs - run that first, on the plain page): its h/core.*.js and h/app.*.js
   const H = path.join(dir, 'h');
   if (fs.existsSync(H)) {
     const js = fs.readdirSync(H).filter(f => /^(core|app)\.[0-9a-f]+\.js$/.test(f)); if (js.length !== 2) throw new Error('protect: h/ has no core and app scripts');
     let a = 0, b = 0; for (const f of js) { const src = fs.readFileSync(path.join(H, f), 'utf8'), code = await squeeze(src); a += src.length; b += code.length; fs.writeFileSync(path.join(H, f), code); }
+    unhandled(js.map(f => fs.readFileSync(path.join(H, f), 'utf8')).join('\n'));
     return console.log(`protect: h/ ${js.join(', ')}, ${(a / 1024).toFixed(0)} KB -> ${(b / 1024).toFixed(0)} KB`);
   }
   // the APK's page: one file, the scripts inside it
@@ -36,6 +41,7 @@ const squeeze = async src => { const out = await terser.minify(src, opts); if (o
     // ($& and the like in the code must not be read as replace() patterns)
     html = html.replace(m[0], () => `<script${m[1] || ''}>${code}</script>`); n++;
   }
+  unhandled(html);
   fs.writeFileSync(file, html);
   console.log(`protect: ${n} scripts, ${(before / 1024).toFixed(0)} KB -> ${(html.length / 1024).toFixed(0)} KB`);
 })().catch(e => { console.error(e); process.exit(1); });

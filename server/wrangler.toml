@@ -19,6 +19,23 @@ GOOGLE_CLIENT_ID = "373306860735-no2ekv8kbqv0up164gaoifq2r2v7gnli.apps.googleuse
 # case, comma between - the addresses themselves are kept out of the code. (python3 -c "import hashlib; print(hashlib.sha256(b'me@example.com').hexdigest())")
 ADMIN_EMAILS_SHA256 = "3421a945bfead2af360e445d96f99114e1713106475e60b4a7873eafa3152bd1"
 
+# how much may be asked in a minute (src/index.js within): by an address, new accounts from an address, by an account
+# (the app asks every 2 s at its busiest)
+[[ratelimits]]
+name = "LIMIT_IP"
+namespace_id = "1001"
+simple = { limit = 1500, period = 60 }
+
+[[ratelimits]]
+name = "LIMIT_NEW"
+namespace_id = "1002"
+simple = { limit = 30, period = 60 }
+
+[[ratelimits]]
+name = "LIMIT_ACCT"
+namespace_id = "1003"
+simple = { limit = 300, period = 60 }
+
 [[durable_objects.bindings]]
 name = "VAULT"
 class_name = "Vault"

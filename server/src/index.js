@@ -221,6 +221,8 @@ const guard = (request, env, res) => {
   else r.headers.delete('Access-Control-Allow-Origin');
   return r;
 };
+// a rate limit asked (Cloudflare's binding, counted in each of its places); none set up, or in trouble: let through
+const within = async (limit, key) => { if (!limit) return true; try { return (await limit.limit({ key })).success; } catch (e) { return true; } };
 export default {
   async fetch(request, env) {
     // (a game's room is a WebSocket: one from a page not ours is refused outright - browsers do not apply CORS to them)
@@ -234,7 +236,12 @@ async function frontDoor(request, env) {
     if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(request.url);
     if (url.pathname === '/' || url.pathname === '/v1') return json({ ok: true, name: 'cue-server' });
+    // (12-29: how much one address, and one account, may ask - wrangler.toml ratelimits. The address's limits are wide:
+    // many phones share a mobile carrier's.)
+    const ip = request.headers.get('CF-Connecting-IP') || '';
+    if (ip && !(await within(env.LIMIT_IP, ip))) return json({ ok: false, why: 'too many requests' }, 429);
     if (url.pathname === '/v1/account' && request.method === 'POST') {
+      if (ip && !(await within(env.LIMIT_NEW, ip))) return json({ ok: false, why: 'too many requests' }, 429);
       const id = hex(crypto.getRandomValues(new Uint8Array(16))), key = hex(crypto.getRandomValues(new Uint8Array(32)));
       const r = await env.VAULT.get(env.VAULT.idFromName(id)).fetch('https://vault/init', { method: 'POST', body: JSON.stringify({ key }) });
       return r.ok ? json({ ok: true, id, key }) : json({ ok: false, why: 'could not open an account' }, 500);
@@ -255,6 +262,7 @@ async function frontDoor(request, env) {
     const link = /^\/v1\/link\/(google|google-config)$/.exec(url.pathname);
     if (link) return linkRoute(link[1], request, env, m);
     if (!m) return json({ ok: false, why: 'who are you' }, 401);
+    if (!(await within(env.LIMIT_ACCT, m[1]))) return json({ ok: false, why: 'too many requests' }, 429);
     const vault = env.VAULT.get(env.VAULT.idFromName(m[1]));
     const inv = /^\/v1\/invite\/(open|ask|peek|join|leave|list|watch|start|bot|ready|kick)$/.exec(url.pathname);
     if (inv) {

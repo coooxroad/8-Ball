@@ -11,6 +11,7 @@ import { FriendsCore } from './friends-core.js';
 const KINDS = { cue: E.CUES, ball: E.BALLSKINS, table: E.CLOTHS, trail: E.TRAILS, card: E.CARD_BGS, title: E.TITLES };   // (card, title: the player card's look - content/50-cards.js)
 const day = () => new Date().toISOString().slice(0, 10);
 export const MAX_DEVICES = 8;
+export const PZHELP_DAY = 20;                // puzzles not yet over an account may ask help with in a day (puzzleHelp)
 
 export const RGAME_KEEP = 90 * 86400000;     // ms a ranked game's record is kept (owner 11-25: 90 days)
 export class VaultCore {
@@ -139,10 +140,19 @@ export class VaultCore {
   /* A puzzle's answer, asked for (owner 11-25: the answers are not in the app - web/puzzles.js): level 1 a hint, 2 the
      answer; after: asked once the puzzle was over (not while it counted). Each is kept - a hint asked while the puzzle
      counted makes its attempt one star at most (puzzleTry); the rest is for fair play (planned: claude/cue-ai-upgrade-plan.md 4절). */
-  puzzleHelp({ id, level, after }) {
+  puzzleHelp({ id, level }) {
     const Z = E.createPuzzles(), z = Z.byId(id | 0); if (!z || !z.sol) return { ok: false, why: 'no such puzzle' };
-    const lv = level === 2 ? 2 : 1, n = this.sql.exec(`SELECT COUNT(*) AS c FROM pzhelp`).toArray()[0].c;
-    if (n < 5000) this.sql.exec(`INSERT INTO pzhelp (id, level, after, at) VALUES (?, ?, ?, ?)`, z.id, lv, after ? 1 : 0, Date.now());
+    /* (12-29) whether the puzzle was over is what the account has on record, not what the app says; and at most PZHELP_DAY
+       puzzles not yet over are helped with in a day (one already helped with may be asked again) */
+    const has = q => this.sql.exec(q, z.id).toArray().length > 0, lv = level === 2 ? 2 : 1;
+    const over = has(`SELECT 1 FROM pztry WHERE id = ?`) || has(`SELECT 1 FROM solved WHERE id = ?`);
+    if (!over && !has(`SELECT 1 FROM pzhelp WHERE id = ? AND after = 0`)) {
+      const k = 'pzhelpDay', d = E.questDay(), q = this.get(k, null), c = q && q.d === d ? q.c : 0;
+      if (c >= PZHELP_DAY) return { ok: false, why: 'too many today' };
+      this.set(k, { d, c: c + 1 });
+    }
+    if (!this.sql.exec(`SELECT 1 FROM pzhelp WHERE id = ? AND level = ? AND after = ?`, z.id, lv, over ? 1 : 0).toArray().length)
+      this.sql.exec(`INSERT INTO pzhelp (id, level, after, at) VALUES (?, ?, ?, ?)`, z.id, lv, over ? 1 : 0, Date.now());
     return { ok: true, id: z.id, sol: z.sol };
   }
   /* 퍼즐 레이팅 (owner 11-23/24; out of the player's sight since 11-24 밤): a puzzle over (52-puzzle.js pzr) - res its
@@ -283,7 +293,7 @@ export class VaultCore {
     const log = this.get('adminLog', []); log.unshift({ at: Date.now(), by: String(by || ''), why: 'fair play refund', did: `${f} +${Math.round(dama)} (room ${room.slice(0, 8)})` }); this.set('adminLog', log.slice(0, 50));
     return { ok: true, dama: v };
   }
-  ranked({ room, mode, won, draw, coins, dama, kind, rd, rec, opp, points, kinds, behind, jm, bonus }) {
+  ranked({ room, mode, won, draw, coins, dama, kind, rd, rec, opp, points, kinds, behind, jm, bonus, idle }) {
     if (typeof room !== 'string' || !/^[0-9a-f]{32}$/.test(room)) return { ok: false, why: 'no room' };
     return this.once('room-' + room, () => {
       // (증강 당구 - kind 'arcade' - moves no rating either, and is kept as its own kind)
@@ -295,7 +305,7 @@ export class VaultCore {
       if (!inv) {
         // (경제 v5: the ranked streak - the room paid this game's from the one before it; a division reached the first time
         // pays DIV_PRIZE - economy.js divisionOf)
-        if (!draw) this.set('streak', won ? this.get('streak', 0) + 1 : 0);
+        if (!draw && !(won && idle)) this.set('streak', won ? this.get('streak', 0) + 1 : 0);
         const a = E.divisionOf(was), b = E.divisionOf(this.damaOf(f));
         if (b.d != null && (b.t > a.t || (b.t === a.t && b.d > a.d)) && !this.get(`div:${b.t}:${b.d}`)) { this.set(`div:${b.t}:${b.d}`, Date.now()); this.pay(`division ${f} ${b.t}:${b.d}`, E.ECONOMY.DIV_PRIZE, 0); this.set('lump', { what: 'div', t: b.t, d: b.d, coin: E.ECONOMY.DIV_PRIZE, dia: 0, at: Date.now() }); }
       }
@@ -305,7 +315,8 @@ export class VaultCore {
       if (!inv) this.keepGame(room, mode, !!won, c, rec);
       // (a game with a friend: the two's record - friends-core.js; ranked.js payouts gives the other side)
       if (kind === 'invite' && Array.isArray(opp)) this.fr.record(opp, !!won, !!draw);
-      if (kind !== 'arcade') this.bumpGame({ mode, won: !!won, draw: !!draw, ranked: !inv, friend: kind === 'invite', points, kinds, behind, jm, bonus });
+      // (idle: given up with nothing played - ranked.js result - counts for no quest, 도전과제 or 케이스)
+      if (kind !== 'arcade' && !idle) this.bumpGame({ mode, won: !!won, draw: !!draw, ranked: !inv, friend: kind === 'invite', points, kinds, behind, jm, bonus });
       return { ok: true };
     });
   }

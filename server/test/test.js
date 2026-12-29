@@ -2,7 +2,7 @@
    npm test   (or: node tools/pack.cjs && node --no-warnings test/test.js) */
 import { DatabaseSync } from 'node:sqlite';
 import { VaultCore } from '../src/core.js';
-import { playMatch, playPuzzle, Replay, E } from '../src/check.js';
+import { playMatch, playPuzzle, Replay, startGame, E } from '../src/check.js';
 import { logError, matchKey } from '../src/match-log.js';
 import { LinkCore } from '../src/link.js';
 import { originOk } from '../src/origins.js';
@@ -10,7 +10,7 @@ import { PHYS_V } from '../src/version.js';
 import { datasetRow, DatasetCore, monthOf, dayOf, partsOf } from '../src/dataset-core.js';
 import { PuzzleBookCore } from '../src/puzzlebook-core.js';
 import { googleWho, forgetGoogleKeys, googleWhoAccess, googleWhoAny } from '../src/google.js';
-import { MAX_DEVICES } from '../src/core.js';
+import { MAX_DEVICES, PZHELP_DAY } from '../src/core.js';
 import { HandleBook, FriendsCore, friendsRoute, parseHandle, FR_KEEP, FR_DAY, FR_SENT_MAX, INVITE_KEEP } from '../src/friends-core.js';
 import { LobbyCore, RoomCore, InviteCore, STAND_IN_AFTER, RETURN_WITHIN, RANKED_RULES, standInGear, standInMayResign, standInDelay, ROOM_TABLE, JOIN_WITHIN, IDLE_AFTER } from '../src/ranked.js';
 
@@ -79,8 +79,13 @@ const mc = v => v.me().coin - v.sql.exec(`SELECT COALESCE(SUM(coin), 0) AS c FRO
       ok(hlp.ok && JSON.stringify(hlp.sol) === JSON.stringify(z5.sol) && !w.puzzleHelp({ id: 999999, level: 1 }).ok, 'a hint\'s answer comes from the server');
       const t5 = w.puzzleTry({ req: req(), id: z5.id, res: 1, st: 3, shots: [shot(z5.sol)] });
       ok(t5.ok && t5.res === 0.5 && t5.pzr[k].st === 1, `a hint asked while it counted: one star at most (${t5.res})`);
-      const z6 = L[2]; w.puzzleHelp({ id: z6.id, level: 2, after: true }); const t6 = w.puzzleTry({ req: req(), id: z6.id, res: 1, st: 3, shots: [shot(z6.sol)] });
-      ok(t6.ok && t6.res === 1, 'the answer asked once it was over does not take a star'); }
+      const z6 = L[2], t6 = w.puzzleTry({ req: req(), id: z6.id, res: 1, st: 3, shots: [shot(z6.sol)] }); w.puzzleHelp({ id: z6.id, level: 2, after: true });
+      ok(t6.ok && t6.res === 1, 'the answer asked once it was over does not take a star');
+      // (12-29) an app saying a puzzle is over when it is not is not believed; so many puzzles a day, those over free
+      const u = vault(); u.init('hd'); u.puzzleHelp({ id: z6.id, level: 2, after: true }); const t7 = u.puzzleTry({ req: req(), id: z6.id, res: 1, st: 3, shots: [shot(z6.sol)] });
+      ok(t7.ok && t7.res === 0.5, `an answer asked before the puzzle was over takes stars, whatever the app says (${t7.res})`);
+      const many = Z.list.filter(q => q.sol && q.id !== z6.id), got = many.filter(q => u.puzzleHelp({ id: q.id, level: 2, after: true }).ok).length;
+      ok(many.length > PZHELP_DAY && got === PZHELP_DAY - 1 && u.puzzleHelp({ id: many[0].id, level: 1 }).ok && u.puzzleHelp({ id: z6.id, level: 2 }).ok, `help with ${PZHELP_DAY} puzzles a day, one helped with asked again (${got + 1})`); }
     console.log('puzzle rating: kept on the account, checked solves, scored by stars, hints from the server'); } }
 // the puzzles' book (puzzlebook-core.js): an attempt rates the puzzle back - a miss gives it points; tried enough it is live
 { const Z = E.createPuzzles(), z = Z.list.find(q => Number.isFinite(q.rating));
@@ -332,6 +337,8 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
     const result = finish(R);
     ok(result.winner === 1 - loser && result.why === (why || 'resigned'), `resign: correct seat loses, including a stand-in (${result.why})`);
     ok(R.payouts().length === (standIn ? 1 : 2), 'resign: only real accounts are paid');
+    // (12-29) nothing was played: no coins on either side, the game not counted - the rating moves all the same
+    ok(result.coins.every(c => c === 0) && R.payouts().every(p => p.body.idle && p.body.coins === 0) && result.dama[loser] < result.dama[1 - loser] + 1e-9, `resign: a game given up with nothing played pays nothing (${JSON.stringify(result.coins)})`);
   }
   // when a stand-in may give up: its turn, far behind, late enough (game.js farBehind - the rule its own play follows)
   { const G = E.createGame(E.physicsFor(E.createPhysics, 'bar'), E.createAI); G.start('four', ['A', 'B'], false, { target: 5, first: 1, rnd: E.seededRandom(3) });
@@ -535,6 +542,13 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
       const R = gearRoom(cue), m = JSON.parse(JSON.stringify(G.msgs[0].m)); m.shot.V = V; R.message(s0, m); R.message(1 - s0, { t: 'resign' }); const r = finish(R);
       ok((r.why === 'resigned') === fits, `B14: a break at ${V.toFixed(3)} m/s with ${cue || 'the usual cue'} ${fits ? 'stands' : 'loses'} (${r.why})`);
     }
+    // (12-29) a cue the account does not own is only a look: it strikes no harder than the usual one
+    { const { sql, tx } = sqlOf(), R = new RoomCore(sql, () => {}, tx);
+      R.init({ room: 'f'.repeat(32), mode: 'eight', seed: 7, first: 0, seats: [0, 1].map(s => ({ acct: String(s).repeat(32), token: 't' + s, name: 'P' + s, icon: 0, dama: 30, gear: { cue: 'breaker', look: 1 } })) });
+      const m = JSON.parse(JSON.stringify(G.msgs[0].m)); m.shot.V = vTop('breaker', true); R.message(s0, m); R.message(1 - s0, { t: 'resign' }); const r = finish(R);
+      ok(r.why === 'a shot that does not fit' && r.winner === 1 - s0, `a cue not owned gives no power (${r.why})`);
+      const { R: Q } = roomOf('eight', 7, 0); Q.message(s0, JSON.parse(JSON.stringify(G.msgs[0].m))); Q.message(1 - s0, { t: 'resign' }); const q = finish(Q);
+      ok(q.coins[s0] > 0 && q.coins[1 - s0] === 0, `given up: who played is paid, who made no point is not (${JSON.stringify(q.coins)})`); }
     // B16 (5.0): no further from the cue ball's centre than any cue strikes (a cue with no strike limit, or the computer)
     for (const [a, fits] of [[0.78, true], [0.9, false]]) {
       const R = gearRoom(null), m = JSON.parse(JSON.stringify(G.msgs[0].m)); m.shot.a = a; m.shot.b = 0; R.message(s0, m); R.message(1 - s0, { t: 'resign' }); const r = finish(R);
@@ -720,9 +734,11 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
     ok(R3.message(1, { t: 'again' }) === 'again', 'rematch: both asking opens the next');
     const x3 = R3.nextInit(); ok(x3.kind === 'ranked' && x3.chain === 1 && x3.rev === 1 && x3.first === 1, `rematch: ranked again, chained, the loser marked (${x3.kind} ${x3.chain} ${x3.rev})`);
     { const { sql: q5, tx: t5 } = sqlOf(), s5 = { 0: [], 1: [], w: [] }, R5 = new RoomCore(q5, (s, m) => s5[s].push(m), t5); R5.init(Object.assign({}, x3, { chain: E.ECONOMY.REMATCH_MAX }));
+      // (who wins here has to have played: seat 1's break, then seat 0 gives up - 12-29)
+      { const g = startGame(R5.log(), true), b = E.createHighlights().snapshot(g.world); R5.message(1, { t: 'shot', n: 0, shot: { s: JSON.parse(JSON.stringify(b)), aim: 0, V: 5, a: 0, b: 0, el: 0, inHand: true } }); ok(R5.count() === 1, 'rematch: the break taken'); }
       R5.message(0, { t: 'resign' }); let j = 0; while (R5.work(500) && j++ < 1e5);
       ok(R5.message(0, { t: 'again' }) == null && s5[0].some(m => m.t === 'again' && m.cap), `rematch: at most ${E.ECONOMY.REMATCH_MAX} more in a row`);
-      ok(R5.get('result').pay[1].bonus.some(b => b.id === 'revenge') && !R5.get('result').pay[0].bonus.some(b => b.id === 'revenge'), 'rematch: who lost and then won gets 복수 성공'); }
+      ok(R5.get('result').pay[1].bonus.some(b => b.id === 'revenge') && R5.get('result').pay[0] === null, 'rematch: who lost and then won gets 복수 성공'); }
     { const { sql: q6, tx: t6 } = sqlOf(), s6 = { 0: [], 1: [], w: [] }, R6 = new RoomCore(q6, (s, m) => s6[s].push(m), t6);
       R6.init({ room: '6'.repeat(32), mode: 'eight', seed: 5, first: 0, kind: 'ranked', standIn: { name: 'S', dama: 40 }, seats: [{ acct: 'a'.repeat(32), token: 't0', name: 'A', dama: 30 }, { token: 't1', name: 'S', dama: 40 }] });
       R6.message(0, { t: 'resign' }); let j = 0; while (R6.work(500) && j++ < 1e5);
@@ -1025,6 +1041,9 @@ for (const [mode, opts] of [['four', { target: 3, targets: [3, 3], tens: true }]
   // a vault: the streak, a division's first prize, the counters and the titles they open
   const v = vault(); v.init('h');
   const room = i => (i.toString(16).padStart(2, '0')).repeat(16);
+  // (the account's day of quests: two at least that the games below do not move - else, some days, none is left to swap)
+  { const moved = new Set(['games', 'g:four', 'wins', 'rgames', 'rwins', 'rw:four', 'three', 'comeback', 'shutout', 'night']);
+    for (let s = 1; s < 5000; s++) { const q = E.questsFor(s, E.questDay(), 'day'); if (q.slice(1).every(x => !moved.has(x.n) && x.n !== q[0].n) && q[1].n !== q[2].n) { v.set('since', s); break; } } }
   v.ranked({ room: room(1), mode: 'four', won: true, coins: 300, dama: 110, points: [5, 0], kinds: { three: 2 }, behind: 4 });
   const m1 = v.me();
   ok(m1.streak === 1 && m1.counts.rwins === 1 && m1.counts.shutout === 1 && m1.counts.three === 2 && m1.counts.comeback === 1 && m1.counts['rw:four'] === 1, `v5: a ranked win counted ${JSON.stringify(m1.counts)}`);

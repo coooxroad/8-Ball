@@ -583,7 +583,7 @@ export class RoomCore {
 
   log() {
     const r = this.get('room'), rules = r.rules || RANKED_RULES[r.mode];
-    const cues = this.get('seats').map(q => (q.gear && typeof q.gear.cue === 'string' && q.gear.cue) || null);   // (check.js vMax)
+    const cues = this.get('seats').map(q => (q.gear && !q.gear.look && typeof q.gear.cue === 'string' && q.gear.cue) || null);   // (check.js vMax; look: a cue not the account's - vault.js ticket - strikes as the usual one)
     const ups = this.get('seats').map(q => (q.gear && Array.isArray(q.gear.up) && q.gear.up.length === 3 ? q.gear.up.map(x => Math.max(0, Math.min(E.ECONOMY.UP_MAX, x | 0))) : null));   // (its 큐 강화)
     const bks = this.get('seats').map(q => (q.gear && q.gear.bk ? 1 : 0));   // (큐 돌파: its two points more - check.js vMax)
     return { v: 1, mode: r.mode, table: r.table || ROOM_TABLE, seed: r.seed, opts: Object.assign({ first: r.first, team: !!r.team }, rules), cues, ups, bks, shots: this.shots(), winner: 0, points: [0, 0] };
@@ -677,6 +677,12 @@ export class RoomCore {
   result(winner, points, why) {
     const r = this.get('room'), seats = this.get('seats'), n = seats.length, res = { winner, points, why, coins: seats.map(() => 0), dama: seats.map(q => q.dama) };
     const inv = r.kind === 'invite', rated = !r.kind || r.kind === 'ranked';
+    /* (12-29) A game given up (resigned, left, gone quiet, a shot that does not fit) pays only for playing: the side that
+       gave it up nothing if it had made no point, the other nothing if its seat never struck a ball. The rating moves as
+       for any game. Such a seat's game is not counted either (payouts idle - core.js ranked). */
+    const gave = winner != null && why !== 'ended', struck = new Set(this.shots().filter(q => !q.timeout).map(q => q.seat));
+    const idle = seats.map((q, s) => gave && (winner === sideOf(s) ? !struck.has(s) : !(points[sideOf(s)] > 0)));
+    this.set('idle', idle);
     // (a draw in a friend's room pays each their points, as a loss would; a ranked game has no draws)
     // (증강 당구 moves no rating, and pays nothing yet - economy.js matchCoins knows no 'arcade')
     if (winner != null || (inv && why === 'draw')) {
@@ -687,7 +693,7 @@ export class RoomCore {
       const kb = this.get('kb', null) || {};
       res.pay = seats.map(() => null);
       for (let s = 0; s < n; s++) {
-        if (seats[s].bot) continue;
+        if (seats[s].bot || idle[s]) continue;
         const mine = sideOf(s) ? [points[1], points[0]] : points, won = winner === sideOf(s), g = seats[s].gear || {};
         if (rated) { const T = Array.isArray(kb.T) ? kb.T[sideOf(s)] : null, bonus = (kb.story ? E.bonusOf(kb.story, sideOf(s), r.mode, won, mine, T == null ? Infinity : T) : []).concat(won && r.rev === sideOf(s) ? ['revenge'] : []); const p = E.rankedCoins(mine, won, { dama: seats[s].dama, streak: g.fire | 0, bonus }); res.pay[s] = p; res.coins[s] = p.total; }
         else res.coins[s] = E.matchCoins(inv ? 'invite' : r.kind, r.mode, mine, won, { dama: seats[s].dama });
@@ -722,7 +728,7 @@ export class RoomCore {
         jm: res.pay && res.pay[s] ? res.pay[s].jm : undefined,
         // (경기 보너스 had: their ids - the vault counts them for 도전과제, core.js bump)
         bonus: res.pay && res.pay[s] && res.pay[s].bonus && res.pay[s].bonus.length ? res.pay[s].bonus.map(b => b.id) : undefined,
-        rec: (this.get('recs', null) || [])[s] || undefined,
+        rec: (this.get('recs', null) || [])[s] || undefined, idle: (this.get('idle', null) || [])[s] || undefined,
         // (a game with a friend between two: the other one, for the two's record - friends-core.js record)
         opp: r.kind === 'invite' && seats.length === 2 && seats[1 - s].acct && !seats[1 - s].bot ? [seats[1 - s].acct] : undefined } }));
   }

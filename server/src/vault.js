@@ -90,6 +90,7 @@ export class Vault extends DurableObject {
       // (경제 v5: the cue's 큐 강화 - its points, only on a cue the account owns: the room's check of how hard it strikes,
       // check.js vMax; the ranked streak - the room's pay, economy.js rankedCoins - and its flame on the card, seen by both)
       if (gear.cue && this.core.owns('cue', gear.cue)) { const up = this.core.upOf(gear.cue); if (up.some(Boolean)) gear.up = up; if (this.core.bkOf(gear.cue)) gear.bk = 1; }
+      if (gear.cue && !this.core.owns('cue', gear.cue)) gear.look = 1;   // (only a look: its power does not count - ranked.js log)
       const fire = this.core.get('streak', 0); if (fire) gear.fire = fire;
       // (and the family the card shows - 선수증 공 고르기: the other player sees that tier on the opening's card)
       if (me.show && me.damas[me.show] != null) { gear.fam = me.show; gear.shown = me.damas[me.show]; }
